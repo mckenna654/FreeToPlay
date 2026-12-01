@@ -1,4 +1,4 @@
-import { ACTIVITY_TYPES, FACTIONS, RULESETS, findActivity } from './activities';
+import { ACTIVITY_TYPES, FACTIONS, RULESETS, activityById, findActivity } from './activities';
 import { isRole, Role, ROLE_LABELS } from './roster';
 
 /** Covers only come from IGDB's image host, so a form can't make every visitor load an image from elsewhere. */
@@ -9,6 +9,11 @@ export function coverUrl(value: unknown): string | null {
         if (url.protocol !== 'https:' || url.hostname !== 'images.igdb.com') return null;
         return url.href.replace('/t_cover_big/', '/t_1080p/');
     } catch { return null; }
+}
+
+/** A session's picture: its IGDB cover, or for a listed dungeon or raid, Blizzard's picture of it. */
+export function sessionArt(session: { gameCoverUrl?: string | null; activityId?: string | null }): string | null {
+    return coverUrl(session.gameCoverUrl) ?? activityById(session.activityId)?.image ?? null;
 }
 
 // Whether a browser request to change something came from this app's own pages. Browsers don't

@@ -302,6 +302,13 @@
             $('preview-game').textContent = name || 'Your activity';
             $('preview-art').dataset.art = String(artIndex(name));
             $('preview-art').dataset.title = name || 'Your activity';
+            // A picture that failed to load stays hidden, so the coloured fallback shows instead.
+            const preview = $('preview-image');
+            const image = activity ? activity.image : '';
+            if (image && preview.getAttribute('src') !== image) preview.src = image;
+            const shown = !!image && preview.dataset.failed !== image;
+            preview.hidden = !shown;
+            $('preview-art').classList.toggle('art-fallback', !shown);
             const tags = [checked('faction'), $('ruleset').value, activity && activity.detail.split(' · ')[0]].filter(Boolean).map(text => {
                 const tag = document.createElement('span');
                 tag.textContent = text;
@@ -317,6 +324,7 @@
             $('preview-time').textContent = valid ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date) : 'Date and time';
             $('time').setCustomValidity(valid && date <= new Date() ? 'Choose a time in the future.' : '');
         };
+        $('preview-image').addEventListener('error', event => { event.target.dataset.failed = event.target.getAttribute('src'); });
         limitInputs.forEach(input => input.addEventListener('input', () => { splitEdited = true; }));
         form.addEventListener('change', event => {
             if (event.target.name === 'activityType') {

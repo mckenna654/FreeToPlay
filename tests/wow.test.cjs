@@ -159,6 +159,37 @@ test('Discord posts show role counts and the right buttons for old and new sessi
     assert.deepEqual(labels(buildSessionMessage(old)), ['Join (Confirmed)', 'Tentative', 'Decline', 'Web Dashboard']);
 });
 
+test('listed dungeons and raids show Blizzard\'s picture of them; custom runs and other hosts get none', async () => {
+    const { activities } = require('../dist/src/activities');
+    assert.ok(activities.every(a => /^https:\/\/bnetcmsus-a\.akamaihd\.net\/cms\/content_entry_media\/[\w/]+\.png$/.test(a.image)), 'every entry has a Blizzard picture');
+    assert.equal(new Set(activities.map(a => a.image)).size, activities.length, 'no two entries share a picture');
+    const image = message => message.embeds[0].toJSON().image?.url;
+    const thanes = activities.find(a => a.id === 'hall-of-thanes').image;
+
+    // A posted picture from another host is still dropped; the catalogue picks the picture.
+    const dungeon = await create({ imageUrl: 'https://evil.example/x.png' });
+    assert.equal(dungeon.gameCoverUrl, null);
+    assert.equal(image(buildSessionMessage(dungeon)), thanes);
+    const page = await (await get('/sessions/' + dungeon.id, 'alex')).text();
+    assert.ok(page.includes(`src="${thanes}"`));
+    assert.ok(!page.includes('evil.example'));
+    assert.ok((await (await get('/', 'alex')).text()).includes(`src="${thanes}"`), 'the lobby ticket shows it too');
+
+    const raid = await create({ activityType: 'RAID', gameTitle: 'Onyxia’s Lair', tankLimit: '2', healerLimit: '10', dpsLimit: '28' });
+    assert.equal(image(buildSessionMessage(raid)), activities.find(a => a.id === 'onyxias-lair').image);
+
+    const custom = await create({ gameTitle: 'The Deadmines' });
+    assert.equal(image(buildSessionMessage(custom)), undefined);
+    assert.ok(!(await (await get('/sessions/' + custom.id, 'alex')).text()).includes('akamaihd'));
+
+    // Sessions from the original edition keep their IGDB cover.
+    const cover = 'https://images.igdb.com/igdb/image/upload/t_cover_big/abc.jpg';
+    const old = await fixture.prisma.gameSession.update({ where: { id: 'bug-hunt' }, data: { gameCoverUrl: cover }, include: { creator: true, rsvps: true } });
+    assert.equal(image(buildSessionMessage(old)), cover.replace('t_cover_big', 't_1080p'));
+    await fixture.prisma.gameSession.update({ where: { id: 'bug-hunt' }, data: { gameCoverUrl: null } });
+    assert.ok((await (await get('/sessions/new', 'alex')).text()).includes('"image":"' + thanes + '"'), 'the form preview knows the pictures');
+});
+
 test('only members of the Discord server can see or change anything', async () => {
     const { id } = await create();
     const urls = ['/', '/sessions/new', `/sessions/${id}`, `/sessions/${id}/calendar.ics`];
