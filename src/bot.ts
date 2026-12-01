@@ -2,6 +2,8 @@ import { Client, GatewayIntentBits, TextChannel, EmbedBuilder, ActionRowBuilder,
 import prisma from './prisma';
 import { saveRsvp } from './rsvp';
 import { coverUrl } from './session-utils';
+import { activityDetails, isRole, Role, ROLE_LABELS, roleRoster } from './roster';
+import type { GameSession } from '../generated/prisma/client';
 
 export const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
@@ -89,7 +91,7 @@ export const handleInteraction = async (interaction: Interaction) => {
 
     const [action, sessionId] = interaction.customId.split('_');
     
-    if (['confirm', 'tentative', 'decline'].includes(action)) {
+    if (['confirm', 'tentative', 'decline', 'tank', 'healer', 'dps'].includes(action)) {
         try {
             await interaction.deferReply({ ephemeral: true });
 
@@ -106,35 +108,50 @@ export const handleInteraction = async (interaction: Interaction) => {
                 }
             });
 
+            const role = isRole(action.toUpperCase()) ? action.toUpperCase() as Role : null;
             const statusMap: Record<string, string> = {
                 'confirm': 'CONFIRMED',
                 'tentative': 'TENTATIVE',
                 'decline': 'DECLINED'
             };
+            const status = role ? 'CONFIRMED' : statusMap[action];
 
-            const result = await saveRsvp(sessionId, user.id, statusMap[action]);
-            if (result === 'full') {
-                await interaction.editReply('This session is full. You can still choose Tentative.');
-                return;
-            }
+            const result = await saveRsvp(sessionId, user.id, status, role);
             if (result === 'missing') {
                 await interaction.editReply('This session no longer exists.');
+                return;
+            }
+            if (result === 'role_required') {
+                await interaction.editReply('Choose Tank, Healer or DPS to join this run.');
+                await updateSessionDiscordMessage(sessionId); // Replace any out-of-date buttons
+                return;
+            }
+
+            const session = await prisma.gameSession.findUnique({
+                where: { id: sessionId },
+                include: { rsvps: true }
+            });
+            const roster = session && roleRoster(session);
+
+            if (result === 'full') {
+                await interaction.editReply(role && roster
+                    ? `The ${ROLE_LABELS[role]} spots are full. Your current RSVP hasn’t changed. You can still choose another role or Maybe.`
+                    : 'This session is full. You can still choose Tentative.');
                 return;
             }
 
             // Re-render and update the original Discord message
             await updateSessionDiscordMessage(sessionId);
 
-            const session = await prisma.gameSession.findUnique({
-                where: { id: sessionId },
-                include: { rsvps: true }
-            });
-
-            if (session) {
-                const confirmedCount = session.rsvps.filter(r => r.status === 'CONFIRMED').length;
-                await interaction.editReply(`✅ You have marked yourself as **${statusMap[action]}** for **${session.gameTitle}**. (${confirmedCount}/${session.maxPlayers} slots filled)`);
-            } else {
+            if (!session) {
                 await interaction.editReply(`✅ Your RSVP status has been updated.`);
+            } else if (roster) {
+                const answer = role ? `You’re in as **${ROLE_LABELS[role]}**` : status === 'TENTATIVE' ? 'You’re down as **Maybe**, which doesn’t hold a spot,' : 'You’ve **withdrawn**';
+                const counts = roster.map(r => `${r.label} ${r.filled}/${r.limit}`).join(' · ');
+                await interaction.editReply(`✅ ${answer} for **${session.gameTitle}**. (${counts})`);
+            } else {
+                const confirmedCount = session.rsvps.filter(r => r.status === 'CONFIRMED').length;
+                await interaction.editReply(`✅ You have marked yourself as **${status}** for **${session.gameTitle}**. (${confirmedCount}/${session.maxPlayers} slots filled)`);
             }
 
         } catch (error) {
@@ -147,50 +164,65 @@ export const handleInteraction = async (interaction: Interaction) => {
 };
 client.on('interactionCreate', handleInteraction);
 
-export const notifyNewSession = async (session: { id: string, gameTitle: string; gameCoverUrl?: string | null; title: string; description: string; startTime: Date; creatorName: string; maxPlayers: number }, channelId: string) => {
+type PostedSession = GameSession & { creator: { username: string }; rsvps: { status: string; role: string | null }[] };
+
+// The post for a session: used both when it is first sent and every time it changes.
+export const buildSessionMessage = (session: PostedSession) => {
+    const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+    const roster = roleRoster(session);
+    const details = activityDetails(session);
+    const confirmedCount = session.rsvps.filter(r => r.status === 'CONFIRMED').length;
+
+    // Discord shows up to three inline fields side by side, so each group below makes one line.
+    const time = `<t:${Math.floor(session.startTime.getTime() / 1000)}:F>`;
+    const fields: { name: string; value: string; inline: boolean }[] = [];
+    const add = (name: string, value: string, inline = true) => fields.push({ name, value, inline });
+    if (roster) {
+        add('Time', time, false);
+        add('Faction', session.faction || 'Any');
+        add('Ruleset', session.ruleset || 'Any');
+        add('Host', session.creator.username);
+        if (details) add('Suggested', `${details.levels} · ${details.size}`, false);
+        roster.forEach(r => add(r.label, `${r.filled}/${r.limit} filled · ${r.open} open`));
+    } else {
+        add('Time', time);
+        add('Slots', `${confirmedCount} / ${session.maxPlayers} Filled`);
+        add('Host', session.creator.username);
+        if (session.faction) add('Faction', session.faction);
+        if (session.ruleset) add('Ruleset', session.ruleset);
+    }
+
+    const embed = new EmbedBuilder()
+        .setTitle(`🎮 ${session.title}`)
+        .setURL(`${baseUrl}/sessions/${session.id}`)
+        .setThumbnail('https://github.com/mckenna654/FreeToPlay/raw/main/public/small-logo.png')
+        .setColor(0x0F172A) // Slate 900
+        .setDescription(`**${session.gameTitle}**\n\n${session.description}`)
+        .addFields(fields);
+
+    const cover = coverUrl(session.gameCoverUrl);
+    if (cover) embed.setImage(cover);
+
+    const button = (action: string, label: string, style: ButtonStyle) =>
+        new ButtonBuilder().setCustomId(`${action}_${session.id}`).setLabel(label).setStyle(style);
+    const dashboard = new ButtonBuilder().setLabel('Web Dashboard').setStyle(ButtonStyle.Link).setURL(baseUrl);
+    const row = (...buttons: ButtonBuilder[]) => new ActionRowBuilder<ButtonBuilder>().addComponents(...buttons);
+
+    // Discord allows five buttons in a row, so the role buttons leave the link on a second one.
+    const components = roster
+        ? [row(button('tank', 'Tank', ButtonStyle.Primary), button('healer', 'Healer', ButtonStyle.Success), button('dps', 'DPS', ButtonStyle.Primary),
+            button('tentative', 'Maybe', ButtonStyle.Secondary), button('decline', 'Withdraw', ButtonStyle.Danger)), row(dashboard)]
+        : [row(button('confirm', 'Join (Confirmed)', ButtonStyle.Success), button('tentative', 'Tentative', ButtonStyle.Secondary),
+            button('decline', 'Decline', ButtonStyle.Danger), dashboard)];
+
+    return { embeds: [embed], components };
+};
+
+export const notifyNewSession = async (session: PostedSession, channelId: string) => {
     try {
         const channel = await client.channels.fetch(channelId) as TextChannel;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
-        const eventUrl = `${baseUrl}/sessions/${session.id}`;
-
         if (channel) {
-            const embed = new EmbedBuilder()
-                .setTitle(`🎮 ${session.title}`)
-                .setURL(eventUrl)
-                .setThumbnail('https://github.com/mckenna654/FreeToPlay/raw/main/public/small-logo.png')
-                .setColor(0x0F172A) // Slate 900
-                .setDescription(`**${session.gameTitle}**\n\n${session.description}`)
-                .addFields(
-                    { name: 'Time', value: `<t:${Math.floor(session.startTime.getTime() / 1000)}:F>`, inline: true },
-                    { name: 'Slots', value: `1 / ${session.maxPlayers} Filled`, inline: true },
-                    { name: 'Host', value: session.creatorName, inline: true }
-                );
-
-            if (session.gameCoverUrl) {
-                embed.setImage(session.gameCoverUrl);
-            }
-
-            const row = new ActionRowBuilder<ButtonBuilder>()
-                .addComponents(
-                    new ButtonBuilder()
-                        .setCustomId(`confirm_${session.id}`)
-                        .setLabel('Join (Confirmed)')
-                        .setStyle(ButtonStyle.Success),
-                    new ButtonBuilder()
-                        .setCustomId(`tentative_${session.id}`)
-                        .setLabel('Tentative')
-                        .setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder()
-                        .setCustomId(`decline_${session.id}`)
-                        .setLabel('Decline')
-                        .setStyle(ButtonStyle.Danger),
-                    new ButtonBuilder()
-                        .setLabel('Web Dashboard')
-                        .setStyle(ButtonStyle.Link)
-                        .setURL(baseUrl)
-                );
-
-            const message = await channel.send({ embeds: [embed], components: [row] });
+            const message = await channel.send(buildSessionMessage(session));
             return message.id;
         }
     } catch (error) {
@@ -214,49 +246,7 @@ export const updateSessionDiscordMessage = async (sessionId: string) => {
         const message = await channel.messages.fetch(session.discordMessageId).catch(() => null);
         if (!message) return;
 
-        const confirmedCount = session.rsvps.filter(r => r.status === 'CONFIRMED').length;
-
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
-        const eventUrl = `${baseUrl}/sessions/${session.id}`;
-
-        const embed = new EmbedBuilder()
-            .setTitle(`🎮 ${session.title}`)
-            .setURL(eventUrl)
-            .setThumbnail('https://github.com/mckenna654/FreeToPlay/raw/main/public/small-logo.png')
-            .setColor(0x0F172A)
-            .setDescription(`**${session.gameTitle}**\n\n${session.description}`)
-            .addFields(
-                { name: 'Time', value: `<t:${Math.floor(session.startTime.getTime() / 1000)}:F>`, inline: true },
-                { name: 'Slots', value: `${confirmedCount} / ${session.maxPlayers} Filled`, inline: true },
-                { name: 'Host', value: session.creator.username, inline: true }
-            );
-
-        const cover = coverUrl(session.gameCoverUrl);
-        if (cover) {
-            embed.setImage(cover);
-        }
-
-        const row = new ActionRowBuilder<ButtonBuilder>()
-            .addComponents(
-                new ButtonBuilder()
-                    .setCustomId(`confirm_${session.id}`)
-                    .setLabel('Join (Confirmed)')
-                    .setStyle(ButtonStyle.Success),
-                new ButtonBuilder()
-                    .setCustomId(`tentative_${session.id}`)
-                    .setLabel('Tentative')
-                    .setStyle(ButtonStyle.Secondary),
-                new ButtonBuilder()
-                    .setCustomId(`decline_${session.id}`)
-                    .setLabel('Decline')
-                    .setStyle(ButtonStyle.Danger),
-                new ButtonBuilder()
-                    .setLabel('Web Dashboard')
-                    .setStyle(ButtonStyle.Link)
-                    .setURL(baseUrl)
-            );
-
-        await message.edit({ embeds: [embed], components: [row] });
+        await message.edit(buildSessionMessage(session));
     } catch (error) {
         console.error(`Failed to update Discord message for session ${sessionId}:`, error);
     }

@@ -1,0 +1,18 @@
+# The WoW Forever edition, run beside the original FreeToPlay from the same code.
+# It has its own container name, port, settings file and data folder, so the two never share a
+# database, saved logins or Discord application.
+services:
+  freetoplay-wow:
+    build: .
+    container_name: freetoplay-wow
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    volumes:
+      # Holds this edition's database, saved logins (sessions.db) and login secret (session-secret)
+      - ./data-wow:/app/data
+    env_file:
+      - .env.wow
+    environment:
+      # What makes this container the WoW edition
+      - EDITION=wow

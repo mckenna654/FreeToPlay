@@ -5,6 +5,22 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.9.0] — 2026-12-01
+
+### Added
+- **WoW Forever edition.** Set `EDITION=wow` and the same image runs as a run calendar for WoW: Forever. Without it, FreeToPlay works as before.
+  - An activity picker with Dungeon, Raid, PvP and Custom, and a bundled list of the dungeons and raids Blizzard has published, with suggested levels and group size. Other names are saved as custom titles.
+  - Faction and ruleset on the form, the event cards and the Discord post.
+  - Role limits for dungeons and raids, with Tank, Healer, DPS, Maybe and Withdraw buttons in Discord and on the web. A switch into a full role keeps the existing spot, and Maybe holds no spot.
+  - Hosts can pick a role or organise without taking a spot.
+- `DISCORD_GUILD_ID`: when set, only members of that Discord server can open the website. The WoW edition always needs it. The original edition stays open unless you set it.
+- `COMMUNITY_NAME`: your community's name, shown on the website in place of FreeToPlay.
+
+### Database
+- One migration that only adds optional columns. Existing sessions and RSVPs are kept as they are.
+
+---
+
 ## [1.8.4] — 2026-11-05
 
 ### Security

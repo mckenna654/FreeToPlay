@@ -1,5 +1,40 @@
 # Handoff
 
+## 2026-12-01: WoW Forever edition as a setting (v1.9.0, branch `wow-forever`, local only, not pushed)
+
+Jake chose one project over two: the WoW edition is the same code and image, switched on with `EDITION=wow`.
+
+**Changed**
+- `src/edition.ts` reads `EDITION`. It decides the host form (`new-session.ejs` or `new-run.ejs`), the validator (`validateSession` or `validateRun`), the lobby wording and the footer. Everything about a saved session is read from the session itself, so a session looks and behaves the same in both editions.
+- `src/activities.ts` is the activity list: the nine new dungeons and three raids from Blizzard's 20 October 2026 news posts, plus the factions and rulesets. Returning dungeons aren't in Blizzard's posts, so they are custom titles.
+- `saveRsvp` in `src/rsvp.ts` takes a role. A session with the three role limits set needs a role to confirm; any other session uses `maxPlayers` as before.
+- `src/membership.ts` checks `DISCORD_GUILD_ID` membership with the bot's token. The website is members-only when `EDITION=wow` or when a server ID is set. With `EDITION=wow` and no ID, or when Discord can't be reached, it stays closed.
+- `buildSessionMessage` in `src/bot.ts` builds the Discord post for both new and edited posts.
+- Migration `20261201000000_wow_forever` only adds optional columns.
+- `public/app.js` holds both forms' scripts and picks one by what the page contains.
+- New files: `docker-compose.wow.yml`, `src/views/new-run.ejs`, `gate.ejs`, `partials/tags.ejs`, `partials/roles.ejs`, `tests/wow.test.cjs`, `tests/editions.test.cjs`.
+- Bumped to 1.9.0, so merging does not overwrite the `v1.8.4` image.
+
+**Checked (Node 24.13 on the Mac)**
+- `npm test`: 51 of 51, on the temporary test database. `tests/app.test.cjs` and `tests/sessions.test.cjs` are identical to `main` and pass, which is the evidence that the original edition is unchanged.
+- A fresh clone of the branch: `npm ci`, `prisma generate` and `npm test`, the same steps the Dockerfile's build stage runs.
+- Each new rule was broken on purpose once, and the matching test failed each time.
+- `prisma migrate deploy` over a database made with only the two older migrations kept its session and RSVP unchanged. `prisma migrate diff` finds no difference between the migrations and the schema.
+- Going back: the 1.8.4 code passed `prisma migrate deploy`, started, served the lobby and saved RSVPs on a database already upgraded by 1.9.0.
+- In headless Chrome with sample data, both editions side by side. WoW: the picker, the role split, creating a dungeon, switching role, a full role shown as unavailable to someone else. Original: the game form, creating a session, a guest seeing the lobby. Pages checked at 1440 and 390 wide.
+
+**Not checked**
+- Anything against real Discord: sign-in, the membership lookup, the buttons in the sign-up channel, and how the post looks there.
+- That the member lookup works with the privileged intents off. Discord's reference lists no intent for it, but it has not been tried.
+- The Docker image and `docker-compose.wow.yml`. Docker was not running and this Mac has no `docker compose`. Nothing ran on Unraid.
+- Real IGDB search. After the script was reorganised, the original form's search was tried in Chrome with stand-in results (list, arrow keys, Enter, cover saved with the session), not with real IGDB credentials.
+
+**Take care**
+- Merging to `main` publishes `latest` and `v1.9.0`, and the original container picks it up on its next update. Its database gains the new columns on start. `v1.8.4` is the rollback.
+
+**Next step**
+Jake reviews. Then push, open a PR and merge, wait for the image, and add the second container on Unraid with `EDITION=wow` (README, "Running it beside the original FreeToPlay"). Try a real sign-in and a button click in a test channel before pointing it at `#run-signups`.
+
 ## 2026-11-05: Logo cleanup
 
 **Changed**

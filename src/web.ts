@@ -10,7 +10,11 @@ import { notifyNewSession, notifySessionCancelled, updateSessionDiscordMessage }
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth, isToday, addDays, addMonths, subDays, subMonths } from 'date-fns';
 import dns from 'dns';
 import { saveRsvp } from './rsvp';
-import { artIndex, coverUrl, isOwnSiteRequest, sessionCalendar, validateSession } from './session-utils';
+import { ACTIVITY_TYPES, activities, FACTIONS, levelLabel, RULESETS } from './activities';
+import { isWowEdition } from './edition';
+import { checkMembership, membersOnly } from './membership';
+import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
+import { artIndex, coverUrl, isOwnSiteRequest, sessionCalendar, validateRun, validateSession } from './session-utils';
 
 // Force IPv4 DNS resolution for fetch/axios to fix ENOTFOUND errors
 dns.setDefaultResultOrder('ipv4first');
@@ -101,6 +105,11 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // Pass user to views
+const errorMessages: Record<string, string> = {
+    full: 'This session is full. You can still choose maybe.',
+    role_full: 'That role is full. Your existing RSVP hasn’t changed. You can still choose another role or maybe.',
+    role: 'Choose Tank, Healer or DPS to join this run.'
+};
 app.use((req, res, next) => {
     res.locals.user = req.user;
     res.locals.currentPath = req.path;
@@ -108,8 +117,40 @@ app.use((req, res, next) => {
     res.locals.artIndex = artIndex;
     res.locals.format = format;
     res.locals.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    res.locals.error = req.query.error === 'full' ? 'This session is full. You can still choose maybe.'
-        : typeof req.query.error === 'string' ? 'Something went wrong. Please try again.' : null;
+    res.locals.error = typeof req.query.error !== 'string' ? null
+        : errorMessages[req.query.error] ?? 'Something went wrong. Please try again.';
+    res.locals.activities = activities;
+    res.locals.activityTypes = ACTIVITY_TYPES;
+    res.locals.factions = FACTIONS;
+    res.locals.rulesets = RULESETS;
+    res.locals.levelLabel = levelLabel;
+    res.locals.roleRoster = roleRoster;
+    res.locals.roleLabels = ROLE_LABELS;
+    res.locals.activityDetails = activityDetails;
+    res.locals.wow = isWowEdition();
+    res.locals.community = process.env.COMMUNITY_NAME?.trim() || '';
+    res.locals.siteName = res.locals.community || 'FreeToPlay';
+    res.locals.membersOnly = membersOnly();
+    res.locals.member = !res.locals.membersOnly;
+    next();
+});
+
+// On a members-only install, everything past this point is for members of the Discord server.
+// Signing in and out stay open, and static files were already served above.
+const openPaths = ['/auth/discord', '/auth/discord/callback', '/logout'];
+app.use(async (req, res, next) => {
+    if (!membersOnly() || openPaths.includes(req.path)) return next();
+    res.set('Cache-Control', 'private, no-store');
+    const user = req.user as any;
+    if (!user) {
+        if (!['GET', 'HEAD'].includes(req.method)) return res.redirect('/auth/discord');
+        return res.status(401).render('gate', { reason: 'signin' });
+    }
+    const membership = await checkMembership(user.id);
+    if (membership !== 'member') {
+        return res.status(membership === 'not_member' ? 403 : 503).render('gate', { reason: membership });
+    }
+    res.locals.member = true;
     next();
 });
 
@@ -246,7 +287,7 @@ app.get('/', async (req, res) => {
     const filter = req.query.filter === 'open' ? 'open' : req.query.filter === 'mine' && req.user ? 'mine' : 'all';
     const view = req.query.view === 'agenda' ? 'agenda' : req.query.view === 'calendar' ? 'calendar' : 'auto';
     const filteredSessions = sessions.filter(s => {
-        const matchesSearch = `${s.title} ${s.gameTitle} ${s.creator.username}`.toLowerCase().includes(query.toLowerCase());
+        const matchesSearch = `${s.title} ${s.gameTitle} ${s.creator.username} ${s.faction ?? ''} ${s.ruleset ?? ''}`.toLowerCase().includes(query.toLowerCase());
         const matchesFilter = filter === 'open' ? s.startTime > today && s.rsvps.filter(r => r.status === 'CONFIRMED').length < s.maxPlayers
             : filter === 'mine' ? s.creatorId === (req.user as any).id || s.rsvps.some(r => r.userId === (req.user as any).id && r.status !== 'DECLINED') : true;
         return matchesSearch && matchesFilter;
@@ -290,42 +331,45 @@ app.post('/logout', (req, res, next) => {
 app.get('/sessions/new', (req, res) => {
     if (!req.user) return res.redirect('/auth/discord');
     const date = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : '';
-    res.render('new-session', { values: { date }, errors: [] });
+    res.render(isWowEdition() ? 'new-run' : 'new-session', { values: { date }, errors: [] });
 });
+
+// Each edition has its own form. Both end up as one session, with or without role limits.
+function sessionFromForm(body: unknown) {
+    if (isWowEdition()) {
+        const { values, errors, startTime, maxPlayers, activityId, limits, hostRole, hostJoins } = validateRun(body);
+        const { activityType, gameTitle, title, description, faction, ruleset } = values;
+        return { view: 'new-run', values, errors,
+            // A host can organise a run without taking a spot in it
+            hostRsvp: hostJoins ? { role: hostRole } : null,
+            data: { activityType, activityId, gameTitle, title, description, faction, ruleset, maxPlayers, startTime,
+                tankLimit: limits?.TANK, healerLimit: limits?.HEALER, dpsLimit: limits?.DPS } };
+    }
+    const { values, errors, startTime, maxPlayers } = validateSession(body);
+    const { gameTitle, imageUrl, title, description } = values;
+    return { view: 'new-session', values, errors, hostRsvp: { role: null },
+        data: { gameTitle, gameCoverUrl: imageUrl || null, title, description, maxPlayers, startTime } };
+}
 
 app.post('/sessions', async (req, res) => {
     if (!req.user) return res.redirect('/auth/discord');
 
-    const { values, startTime, maxPlayers, errors } = validateSession(req.body);
-    if (errors.length) return res.status(400).render('new-session', { values, errors });
-    const { gameTitle, imageUrl, title, description } = values;
+    const { view, values, errors, data, hostRsvp } = sessionFromForm(req.body);
+    if (errors.length) return res.status(400).render(view, { values, errors });
     const user = req.user as any;
 
     try {
         const session = await prisma.gameSession.create({
             data: {
-                gameTitle,
-                gameCoverUrl: imageUrl || null,
-                title,
-                description,
-                maxPlayers,
-                startTime,
+                ...data,
                 creatorId: user.id,
-                rsvps: { create: { userId: user.id, status: 'CONFIRMED' } }
-            }
+                ...(hostRsvp ? { rsvps: { create: { userId: user.id, status: 'CONFIRMED', role: hostRsvp.role } } } : {})
+            },
+            include: { creator: true, rsvps: true }
         });
 
         if (process.env.DISCORD_CHANNEL_ID) {
-            const messageId = await notifyNewSession({
-                id: session.id,
-                gameTitle,
-                gameCoverUrl: imageUrl || null,
-                title,
-                description,
-                startTime,
-                maxPlayers: session.maxPlayers,
-                creatorName: user.username
-            }, process.env.DISCORD_CHANNEL_ID);
+            const messageId = await notifyNewSession(session, process.env.DISCORD_CHANNEL_ID);
 
             if (messageId) {
                 await prisma.gameSession.update({
@@ -341,7 +385,7 @@ app.post('/sessions', async (req, res) => {
         res.redirect(`/sessions/${session.id}`);
     } catch (error) {
         console.error(error);
-        res.status(500).render('new-session', { values, errors: ['Your session could not be saved. Please try again.'] });
+        res.status(500).render(view, { values, errors: ['Your session could not be saved. Please try again.'] });
     }
 });
 
@@ -373,13 +417,19 @@ app.post('/sessions/:id/rsvp', async (req, res) => {
 
     const user = req.user as any;
     const sessionId = req.params.id;
-    const status = req.body?.status;
+    // A role button on a dungeon or raid means "confirm me in this role".
+    const role = isRole(req.body?.role) ? req.body.role : null;
+    const status = role ? 'CONFIRMED' : req.body?.status;
 
     try {
         if (['CONFIRMED', 'TENTATIVE', 'DECLINED'].includes(status)) {
-            const result = await saveRsvp(sessionId, user.id, status);
-            if (result === 'full') return res.redirect(`/sessions/${sessionId}?error=full`);
+            const result = await saveRsvp(sessionId, user.id, status, role);
             if (result === 'missing') return res.status(404).send('Session not found');
+            if (result === 'role_required') return res.redirect(`/sessions/${sessionId}?error=role`);
+            if (result === 'full') {
+                const session = await prisma.gameSession.findUnique({ where: { id: sessionId } });
+                return res.redirect(`/sessions/${sessionId}?error=${session && roleLimits(session) ? 'role_full' : 'full'}`);
+            }
 
             // Update Discord message embed to reflect new slot count
             await updateSessionDiscordMessage(sessionId);
