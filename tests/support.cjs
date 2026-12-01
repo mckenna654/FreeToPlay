@@ -14,16 +14,22 @@ function createDatabase(file, include = () => true) {
     return db;
 }
 
-async function startFixture() {
+// Starts the original edition, open to anyone signed in. Pass settings such as EDITION to change that.
+async function startFixture(settings = {}) {
     const directory = mkdtempSync(path.join(tmpdir(), 'freetoplay-test-'));
     process.env.DATABASE_URL = 'file:' + path.join(directory, 'test.db');
     process.env.DISCORD_CLIENT_ID = '';
     process.env.DISCORD_CLIENT_SECRET = '';
     process.env.DISCORD_BOT_TOKEN = '';
     process.env.DISCORD_CHANNEL_ID = '';
-    process.env.DISCORD_GUILD_ID = 'fixture-guild';
+    process.env.DISCORD_GUILD_ID = '';
+    process.env.IGDB_CLIENT_ID = '';
+    process.env.IGDB_CLIENT_SECRET = '';
+    process.env.EDITION = '';
+    process.env.COMMUNITY_NAME = '';
     process.env.BASE_URL = 'http://localhost:3000';
     process.env.SESSION_SECRET = 'isolated-fixture-only';
+    Object.assign(process.env, settings);
     createDatabase(path.join(directory, 'test.db')).close();
     const prisma = require('../dist/src/prisma').default;
     const people = [

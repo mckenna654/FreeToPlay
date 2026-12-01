@@ -1,4 +1,4 @@
-// WoW Forever edition: activity catalogue, role caps, the Discord server gate,
+// The WoW edition (EDITION=wow): activity catalogue, role caps, the Discord server gate,
 // and sessions saved before the upgrade.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,7 +10,7 @@ const { startFixture, createDatabase } = require('./support.cjs');
 
 let fixture, saveRsvp, handleInteraction, buildSessionMessage, discordApi;
 before(async () => {
-    fixture = await startFixture();
+    fixture = await startFixture({ EDITION: 'wow', DISCORD_GUILD_ID: 'fixture-guild', COMMUNITY_NAME: 'Bedtime Raiders' });
     ({ saveRsvp } = require('../dist/src/rsvp'));
     ({ handleInteraction, buildSessionMessage } = require('../dist/src/bot'));
     ({ discordApi } = require('../dist/src/membership'));
@@ -56,6 +56,13 @@ test('the catalogue holds the published dungeons and raids', () => {
     assert.equal(activities.filter(a => a.type === 'DUNGEON').length, 9);
     assert.ok(activities.filter(a => a.type === 'DUNGEON').every(a => a.groupSize === 5));
     assert.deepEqual(activities.filter(a => a.type === 'RAID').map(a => [a.name, a.groupSize]), [['Barrow Deeps', 10], ['Hyjal Summit', 20], ['Onyxia’s Lair', 40]]);
+});
+
+test('the WoW edition shows the activity form, not the game search', async () => {
+    const form = await (await get('/sessions/new', 'alex')).text();
+    for (const expected of ['id="activity-catalogue"', 'Hall of Thanes', 'name="faction"', 'name="ruleset"', 'name="hostRole"', 'Bedtime Raiders']) assert.ok(form.includes(expected), expected);
+    assert.ok(!form.includes('IGDB'));
+    assert.equal((await get('/api/games/search?q=halo', null)).status, 401);
 });
 
 test('a catalogue dungeon saves its details, and the host can organise without a spot', async () => {

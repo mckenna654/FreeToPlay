@@ -11,11 +11,12 @@ import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, fo
 import dns from 'dns';
 import { saveRsvp } from './rsvp';
 import { ACTIVITY_TYPES, activities, FACTIONS, levelLabel, RULESETS } from './activities';
-import { checkMembership } from './membership';
+import { isWowEdition } from './edition';
+import { checkMembership, membersOnly } from './membership';
 import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
-import { artIndex, coverUrl, isOwnSiteRequest, sessionCalendar, validateSession } from './session-utils';
+import { artIndex, coverUrl, isOwnSiteRequest, sessionCalendar, validateRun, validateSession } from './session-utils';
 
-// Force IPv4 DNS resolution to fix ENOTFOUND errors
+// Force IPv4 DNS resolution for fetch/axios to fix ENOTFOUND errors
 dns.setDefaultResultOrder('ipv4first');
 
 
@@ -126,16 +127,19 @@ app.use((req, res, next) => {
     res.locals.roleRoster = roleRoster;
     res.locals.roleLabels = ROLE_LABELS;
     res.locals.activityDetails = activityDetails;
-    res.locals.community = process.env.COMMUNITY_NAME?.trim() || 'Bedtime Raiders';
-    res.locals.member = false;
+    res.locals.wow = isWowEdition();
+    res.locals.community = process.env.COMMUNITY_NAME?.trim() || '';
+    res.locals.siteName = res.locals.community || 'FreeToPlay';
+    res.locals.membersOnly = membersOnly();
+    res.locals.member = !res.locals.membersOnly;
     next();
 });
 
-// Everything past this point is for members of the Discord server only. Signing in and out stay
-// open, and static files were already served above.
+// On a members-only install, everything past this point is for members of the Discord server.
+// Signing in and out stay open, and static files were already served above.
 const openPaths = ['/auth/discord', '/auth/discord/callback', '/logout'];
 app.use(async (req, res, next) => {
-    if (openPaths.includes(req.path)) return next();
+    if (!membersOnly() || openPaths.includes(req.path)) return next();
     res.set('Cache-Control', 'private, no-store');
     const user = req.user as any;
     if (!user) {
@@ -148,6 +152,84 @@ app.use(async (req, res, next) => {
     }
     res.locals.member = true;
     next();
+});
+
+// IGDB Token Caching
+let igdbAccessToken: string | null = null;
+let igdbTokenExpiry: number = 0;
+
+async function getIGDBToken() {
+    if (igdbAccessToken && Date.now() < igdbTokenExpiry) {
+        return igdbAccessToken;
+    }
+    try {
+        const response = await fetch(`https://id.twitch.tv/oauth2/token?client_id=${process.env.IGDB_CLIENT_ID}&client_secret=${process.env.IGDB_CLIENT_SECRET}&grant_type=client_credentials`, { method: 'POST' });
+        
+        if (!response.ok) {
+            console.error('Twitch Auth Failed:', await response.text());
+            return null;
+        }
+
+        const data = await response.json();
+        if (data.access_token) {
+            igdbAccessToken = data.access_token;
+            // expires_in is in seconds. Subtract 5 mins for safety.
+            igdbTokenExpiry = Date.now() + ((data.expires_in - 300) * 1000); 
+        }
+    } catch (e) {
+        console.error('Failed to fetch IGDB token (Network/DNS error):', e);
+    }
+    return igdbAccessToken;
+}
+
+// Routes
+app.get('/api/games/search', async (req, res) => {
+    if (!process.env.IGDB_CLIENT_ID || !process.env.IGDB_CLIENT_SECRET) {
+        return res.json([]);
+    }
+
+    const query = req.query.q as string;
+    if (!query) return res.json([]);
+
+    try {
+        const token = await getIGDBToken();
+        if (!token) return res.json([]);
+
+        // Sanitize query to prevent syntax errors in IGDB apicalypse
+        const safeQuery = query.replace(/"/g, '');
+
+        const response = await fetch('https://api.igdb.com/v4/games', {
+            method: 'POST',
+            headers: {
+                'Client-ID': process.env.IGDB_CLIENT_ID,
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json',
+                'Content-Type': 'text/plain'
+            },
+            body: `search "${safeQuery}"; fields name, cover.image_id, artworks.image_id; limit 5;`
+        });
+        
+        const data = await response.json();
+        
+        if (Array.isArray(data)) {
+            // Map IGDB format to what our frontend expects
+            const results = data.map((game: any) => {
+                // Prefer 16:9 artworks for banners, fallback to cover art
+                const imageId = (game.artworks && game.artworks.length > 0) ? game.artworks[0].image_id : game.cover?.image_id;
+                return {
+                    name: game.name,
+                    // Use 1080p high-res image instead of small cover
+                    background_image: imageId ? `https://images.igdb.com/igdb/image/upload/t_1080p/${imageId}.jpg` : null
+                };
+            });
+            return res.json(results);
+        }
+        
+        res.json([]);
+    } catch (error) {
+        console.error('Error fetching games from IGDB:', error);
+        res.json([]);
+    }
 });
 
 app.get('/', async (req, res) => {
@@ -249,35 +331,39 @@ app.post('/logout', (req, res, next) => {
 app.get('/sessions/new', (req, res) => {
     if (!req.user) return res.redirect('/auth/discord');
     const date = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : '';
-    res.render('new-session', { values: { date }, errors: [] });
+    res.render(isWowEdition() ? 'new-run' : 'new-session', { values: { date }, errors: [] });
 });
+
+// Each edition has its own form. Both end up as one session, with or without role limits.
+function sessionFromForm(body: unknown) {
+    if (isWowEdition()) {
+        const { values, errors, startTime, maxPlayers, activityId, limits, hostRole, hostJoins } = validateRun(body);
+        const { activityType, gameTitle, title, description, faction, ruleset } = values;
+        return { view: 'new-run', values, errors,
+            // A host can organise a run without taking a spot in it
+            hostRsvp: hostJoins ? { role: hostRole } : null,
+            data: { activityType, activityId, gameTitle, title, description, faction, ruleset, maxPlayers, startTime,
+                tankLimit: limits?.TANK, healerLimit: limits?.HEALER, dpsLimit: limits?.DPS } };
+    }
+    const { values, errors, startTime, maxPlayers } = validateSession(body);
+    const { gameTitle, imageUrl, title, description } = values;
+    return { view: 'new-session', values, errors, hostRsvp: { role: null },
+        data: { gameTitle, gameCoverUrl: imageUrl || null, title, description, maxPlayers, startTime } };
+}
 
 app.post('/sessions', async (req, res) => {
     if (!req.user) return res.redirect('/auth/discord');
 
-    const { values, startTime, maxPlayers, errors, activityId, limits, hostRole, hostJoins } = validateSession(req.body);
-    if (errors.length) return res.status(400).render('new-session', { values, errors });
-    const { activityType, gameTitle, title, description, faction, ruleset } = values;
+    const { view, values, errors, data, hostRsvp } = sessionFromForm(req.body);
+    if (errors.length) return res.status(400).render(view, { values, errors });
     const user = req.user as any;
 
     try {
         const session = await prisma.gameSession.create({
             data: {
-                activityType,
-                activityId,
-                gameTitle,
-                title,
-                description,
-                faction,
-                ruleset,
-                maxPlayers,
-                tankLimit: limits?.TANK,
-                healerLimit: limits?.HEALER,
-                dpsLimit: limits?.DPS,
-                startTime,
+                ...data,
                 creatorId: user.id,
-                // A host can organise a run without taking a spot in it
-                ...(hostJoins ? { rsvps: { create: { userId: user.id, status: 'CONFIRMED', role: hostRole } } } : {})
+                ...(hostRsvp ? { rsvps: { create: { userId: user.id, status: 'CONFIRMED', role: hostRsvp.role } } } : {})
             },
             include: { creator: true, rsvps: true }
         });
@@ -299,7 +385,7 @@ app.post('/sessions', async (req, res) => {
         res.redirect(`/sessions/${session.id}`);
     } catch (error) {
         console.error(error);
-        res.status(500).render('new-session', { values, errors: ['Your session could not be saved. Please try again.'] });
+        res.status(500).render(view, { values, errors: ['Your session could not be saved. Please try again.'] });
     }
 });
 

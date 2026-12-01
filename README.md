@@ -23,42 +23,7 @@ Log in with Discord, pick a game, set a time, and let friends RSVP from the web 
 
 Ideal for Unraid, Docker, Portainer, or any home server — with optional HTTPS via Nginx Proxy Manager.
 
----
-
-## WoW Forever edition (branch `wow-forever`)
-
-This branch turns FreeToPlay into a run calendar for **Bedtime Raiders**, a Discord community that organises pickup groups in WoW: Forever. Organisers create runs on the web, and members sign up in Discord or on the web.
-
-- **Activity picker** in place of the game search: Dungeon, Raid, PvP or Custom, with a searchable list of the dungeons and raids Blizzard has published for WoW: Forever, showing the suggested levels and group size. Any other name is saved as a custom title.
-- **Faction and ruleset** on the form, the event cards and the Discord post.
-- **Role limits** for dungeons and raids. Dungeons start at 1 tank, 1 healer and 3 DPS. A raid's size comes from the list and the host sets the split. PvP and custom sessions keep one player limit.
-- **Tank, Healer, DPS, Maybe and Withdraw** buttons in Discord and on the web, with one RSVP per person and the same limits in both places. A switch into a full role is refused and the existing spot is kept. Maybe holds no spot.
-- **Members only.** The calendar, creating sessions and web RSVPs need a Discord account that is in the server set as `DISCORD_GUILD_ID`.
-- Sessions created before the upgrade keep their original Join, Tentative and Decline flow.
-
-The list holds the nine new dungeons and three raids from Blizzard's news posts of 20 October 2026 ([dungeons](https://worldofwarcraft.blizzard.com/news/24301455), [raids](https://worldofwarcraft.blizzard.com/news/24303009)); factions and rulesets come from the [ruleset post](https://worldofwarcraft.blizzard.com/news/24302070). Blizzard's posts give no level ranges for returning dungeons, so those are entered as custom titles. To change the list, edit `src/activities.ts`.
-
-This is a fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.
-
-### Running it beside the original FreeToPlay
-
-The edition is a second, separate instance: its own Discord application, its own port and its own data folder, so it never shares a database or logins with the original.
-
-1. **Discord application.** In the [Discord Developer Portal](https://discord.com/developers/applications) create a new application for it. Don't reuse the original's.
-   - **OAuth2 → Redirects:** add `{BASE_URL}/auth/discord/callback`.
-   - **Bot:** create the bot and copy its token. Leave the privileged intents off: Discord's reference lists no intent for looking up one member, which is all the membership check does. This hasn't been tried against real Discord yet, so confirm it with the first sign-in.
-   - Invite the bot to the Bedtime Raiders server with the `bot` scope and View Channel, Send Messages, Embed Links and Read Message History in `#run-signups`.
-2. **IDs.** With Developer Mode on in Discord, right-click the server → **Copy Server ID** (`DISCORD_GUILD_ID`), and right-click `#run-signups` → **Copy Channel ID** (`DISCORD_CHANNEL_ID`).
-3. **Settings.** Copy `.env.example` to `.env.wow` and fill it in. Set `BASE_URL` to the address people will use for this instance, and `DATABASE_URL` to `file:/app/data/prod.db`.
-4. **Start it** from a checkout of this branch:
-
-   ```bash
-   docker compose -f docker-compose.wow.yml up -d --build
-   ```
-
-   That builds the image from the branch and runs it as `freetoplay-wow` on port `3001`, with its database, saved logins and login secret in `./data-wow`. These steps haven't been run yet: no image of this edition has been built.
-
-On Unraid, use the same values in a second container: name `freetoplay-wow`, host port `3001` → container `3000`, and host path `/mnt/user/appdata/freetoplay-wow/data/` → `/app/data`. The published image `ghcr.io/mckenna654/freetoplay:latest` is the original app, built from `main`, so this edition needs an image built from this branch.
+The same image also runs as a **WoW: Forever run calendar** when you set `EDITION=wow`. See [WoW Forever edition](#wow-forever-edition).
 
 ---
 
@@ -72,20 +37,20 @@ On Unraid, use the same values in a second container: name `freetoplay-wow`, hos
 - **Event detail pages** — game artwork, host, notes, and a clear roster
 - **RSVP statuses** — Going, Maybe, and Can’t make it, synchronized with Discord
 - **Calendar downloads and sharing** — download an individual session as an .ics file or copy its invite link
-- **Guided scheduling** — live preview, keyboard-accessible activity picker, and validation that preserves your input
+- **Guided scheduling** — live preview, keyboard-accessible game search, and validation that preserves your input
 - **Timezone-aware creation** — browser-local start times are stored as a precise instant; event details display your local time
 - **Capacity tracking** — max players + live progress bar (e.g. 3/4 filled)
 - **Host controls** — creators can cancel/delete their own events
 - **Discord login** — Passport OAuth2, no separate accounts
 
-### Activities
-- **Local activity list** — dungeons and raids bundled with the app, so there is no outside search service or API key
-- **Custom titles** — type any name for an activity that isn't in the list
-- Sessions created with the earlier IGDB game search keep their cover art
+### Game search & art
+- **IGDB API autocomplete** — type a game name, pick from live results (powered by Twitch)
+- **Cover art** — pulled automatically onto the dashboard and Discord embeds
+- Works without an API key (manual game names still work)
 
 ### Discord bot
 - **Rich embeds** on new sessions (title, game, time, slots, host, cover art)
-- **Interactive buttons** — Tank / Healer / DPS / Maybe / Withdraw on dungeons and raids, Join / Tentative / Decline elsewhere (syncs to the database)
+- **Interactive buttons** — Join / Tentative / Decline, or Tank / Healer / DPS / Maybe / Withdraw on WoW dungeons and raids (syncs to the database)
 - **Web Dashboard button** — opens your calendar so others can host too
 - **Clickable event title** — links to that session’s web page
 - **Cancellation sync** — deletes the original embed and posts a cancel notice
@@ -141,12 +106,15 @@ The gaming lobby: quiet dark surfaces, one lime accent, and game art on session 
 | `DISCORD_CLIENT_ID` | Yes | Discord application client ID |
 | `DISCORD_CLIENT_SECRET` | Yes | Discord application client secret |
 | `DISCORD_BOT_TOKEN` | Yes | Bot token |
-| `DISCORD_CHANNEL_ID` | Yes | Channel ID for session posts, such as `#run-signups` |
-| `DISCORD_GUILD_ID` | Yes | Your Discord server's ID. Only its members can open the website, and the bot must be in it. If it is empty, the website stays closed to everyone |
-| `COMMUNITY_NAME` | No | The name shown on the website. Defaults to `Bedtime Raiders` |
+| `DISCORD_CHANNEL_ID` | Yes | Channel ID for session posts |
+| `EDITION` | No | Leave empty for the original FreeToPlay. Set to `wow` for the [WoW Forever edition](#wow-forever-edition) |
+| `DISCORD_GUILD_ID` | With `EDITION=wow` | Your Discord server's ID. When set, only its members can open the website, and the bot must be in that server. With `EDITION=wow` and no ID, the website stays closed to everyone |
+| `COMMUNITY_NAME` | No | Your community's name, shown on the website in place of FreeToPlay |
 | `BASE_URL` | Yes | Public URL, e.g. `https://f2p.example.com` or `http://192.168.1.50:3000` |
 | `DATABASE_URL` | Yes | Must be `file:/app/data/prod.db` |
 | `SESSION_SECRET` | No | Signs login cookies. Leave it empty and the app creates a random one for you (see below) |
+| `IGDB_CLIENT_ID` | No | Twitch/IGDB Client ID for game search/art. Not used with `EDITION=wow` |
+| `IGDB_CLIENT_SECRET` | No | Twitch/IGDB Client Secret |
 | `PORT` | No | Defaults to `3000` |
 | `TZ` | No | Your group's timezone, e.g. `Australia/Sydney`. Used for calendar days when JavaScript is off |
 
@@ -167,7 +135,58 @@ People stay signed in for a week, including across restarts and image updates, a
    Example: `https://f2p.example.com/auth/discord/callback`
 3. Create a **Bot**, copy the token, enable message/embed permissions.
 4. Invite the bot with the `bot` scope (Send Messages, Embed Links, View Channels, Read Message History).
-5. Enable **Developer Mode** in Discord → right-click your channel → **Copy Channel ID**, and right-click your server → **Copy Server ID** for `DISCORD_GUILD_ID`.
+5. Enable **Developer Mode** in Discord → right-click your channel → **Copy Channel ID**. For a members-only site, also right-click your server → **Copy Server ID** and use it as `DISCORD_GUILD_ID`.
+
+---
+
+## IGDB game database (optional)
+
+FreeToPlay uses Twitch's IGDB to power game search and cover art.
+1. Sign up at [dev.twitch.tv](https://dev.twitch.tv/console) and register an application.
+2. Generate a Client Secret.
+3. Set `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` as environment variables on your container.
+4. Restart the container. On **Host a session**, type 3+ letters in **Game** for autocomplete + cover art.
+
+---
+
+## WoW Forever edition
+
+Set `EDITION=wow` and the same image becomes a run calendar for a Discord community that organises pickup groups in WoW: Forever. It is one project with one image: a fix or feature in FreeToPlay reaches both editions in the same update. Organisers create runs on the web, and members sign up in Discord or on the web.
+
+- **Activity picker** in place of the game search: Dungeon, Raid, PvP or Custom, with a searchable list of the dungeons and raids Blizzard has published for WoW: Forever, showing the suggested levels and group size. Any other name is saved as a custom title.
+- **Faction and ruleset** on the form, the event cards and the Discord post.
+- **Role limits** for dungeons and raids. Dungeons start at 1 tank, 1 healer and 3 DPS. A raid's size comes from the list and the host sets the split. PvP and custom sessions keep one player limit.
+- **Tank, Healer, DPS, Maybe and Withdraw** buttons in Discord and on the web, with one RSVP per person and the same limits in both places. A switch into a full role is refused and the existing spot is kept. Maybe holds no spot.
+- **Members only.** The calendar, creating sessions and web RSVPs need a Discord account that is in the server set as `DISCORD_GUILD_ID`.
+- Sessions created before the switch keep their original Join, Tentative and Decline flow.
+
+The list holds the nine new dungeons and three raids from Blizzard's news posts of 20 October 2026 ([dungeons](https://worldofwarcraft.blizzard.com/news/24301455), [raids](https://worldofwarcraft.blizzard.com/news/24303009)); factions and rulesets come from the [ruleset post](https://worldofwarcraft.blizzard.com/news/24302070). Blizzard's posts give no level ranges for returning dungeons, so those are entered as custom titles. To change the list, edit `src/activities.ts`.
+
+This is a fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.
+
+### Running it beside the original FreeToPlay
+
+Run it as a second container from the same image. Give it its own Discord application, port and data folder, so it never shares a database or logins with the original.
+
+1. **Discord application.** In the [Discord Developer Portal](https://discord.com/developers/applications) create a new application for it. Don't reuse the original's.
+   - **OAuth2 → Redirects:** add `{BASE_URL}/auth/discord/callback`.
+   - **Bot:** create the bot and copy its token. Leave the privileged intents off: Discord's reference lists no intent for looking up one member, which is all the membership check does. This hasn't been tried against real Discord yet, so confirm it with the first sign-in.
+   - Invite the bot to your server with the `bot` scope and View Channel, Send Messages, Embed Links and Read Message History in the sign-up channel.
+2. **IDs.** With Developer Mode on in Discord, right-click the server → **Copy Server ID** (`DISCORD_GUILD_ID`), and right-click the sign-up channel → **Copy Channel ID** (`DISCORD_CHANNEL_ID`).
+3. **Unraid: Add Container.**
+
+   | Setting | Value |
+   |--------|--------|
+   | Name | `freetoplay-wow` |
+   | Repository | `ghcr.io/mckenna654/freetoplay:latest` |
+   | Network | Bridge |
+   | Port | Host `3001` → Container `3000` |
+   | Path | Host `/mnt/user/appdata/freetoplay-wow/data/` → Container `/app/data` |
+   | Variables | `EDITION=wow`, `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_ID`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `BASE_URL`, `DATABASE_URL=file:/app/data/prod.db`, and optionally `COMMUNITY_NAME` and `TZ` |
+
+   The host port and the data folder must differ from the original container's.
+
+With Docker Compose instead, copy `.env.example` to `.env.wow`, fill it in and run `docker compose -f docker-compose.wow.yml up -d --build`. That file sets `EDITION=wow`, port `3001` and the `./data-wow` folder for you. Neither route has been run yet.
 
 ---
 
@@ -200,9 +219,9 @@ Open `http://localhost:3000`.
 
 Each viewer sees calendar entries on the correct day for their own timezone, shown below the schedule. Which month's sessions are listed follows the server timezone, as do calendar days when JavaScript is off. Set the server/container `TZ` environment variable to your group's timezone (for example, `Australia/Sydney`) if needed. Ticket dates, calendar entry times, and session details are displayed in the viewer's local timezone when JavaScript is enabled. Without JavaScript, the form uses the labeled server timezone.
 
-Run `npm test` to build and check the app against an isolated temporary SQLite database. Tests cover page rendering, search/filter state, session validation and creation, RSVP/cancellation permissions, role limits, the members-only check, upgrading an existing database, calendar exports, and the login secret and saved logins. They do not load your `.env` or connect to Discord.
+Run `npm test` to build and check the app against an isolated temporary SQLite database. Tests cover page rendering, search/filter state, session validation and creation, RSVP/cancellation permissions, both editions, role limits, the members-only check, upgrading an existing database, calendar exports, and the login secret and saved logins. They do not load your `.env` or connect to Discord.
 
-For a local preview with sample sessions, run `node tests/support.cjs` after building and open the printed localhost URL. This fixture uses a separate temporary database; Discord login is intentionally disabled, so pages only open for requests that carry an `x-test-user` header, such as `alex`.
+For a local preview with sample sessions, run `node tests/support.cjs` after building and open the printed localhost URL. This fixture uses a separate temporary database; Discord login is intentionally disabled.
 
 ---
 
@@ -224,6 +243,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 
 | Version | Highlights |
 |---------|------------|
+| **1.9.0** | WoW Forever edition (`EDITION=wow`): activity list, faction and ruleset, role limits, members-only website |
 | **1.8.4** | Forged-request protection now also covers plain `http` installs |
 | **1.8.3** | Fixes from a full code review: crash, security, player limit and calendar day fixes |
 | **1.8.2** | Docker image moved to Node 26 |
@@ -239,7 +259,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 | **1.1.0** | Game search + cover art |
 | **1.0.0** | Initial web app, Discord bot, Docker |
 
-> **Note:** Pull `ghcr.io/mckenna654/freetoplay:latest` or pin `:v1.8.4`.
+> **Note:** Pull `ghcr.io/mckenna654/freetoplay:latest` or pin `:v1.9.0`.
 > Do not pin old tags like `v1.0.0`–`v1.4.0` for production — those point at early snapshots.
 
 ---

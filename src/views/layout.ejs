@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f0f10">
-    <title><%= !member ? 'Members only' : currentPath === '/sessions/new' ? 'Host a session' : typeof session !== 'undefined' ? session.title : 'The lobby' %> · <%= community %></title>
+    <title><%= !member ? 'Members only' : currentPath === '/sessions/new' ? 'Host a session' : typeof session !== 'undefined' ? session.title : 'The lobby' %> · <%= siteName %></title>
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link href="/styles.css" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
@@ -26,13 +26,13 @@
         </div>
         <div class="account">
             <% if (user) { %><span class="avatar"><% if (user.avatar) { %><img src="<%= user.avatar %>" alt=""><% } else { %><%= user.username.slice(0, 1).toUpperCase() %><% } %></span><div><strong><%= user.username %></strong><form action="/logout" method="POST"><button type="submit">Sign out</button></form></div>
-            <% } else { %><a href="/auth/discord" class="button button-secondary">Connect Discord</a><small>For members of the <%= community %> Discord server</small><% } %>
+            <% } else { %><a href="/auth/discord" class="button button-secondary">Connect Discord</a><small><%= membersOnly ? 'For members of ' + (community ? 'the ' + community : 'our') + ' Discord server' : 'Sign in to host or join a session' %></small><% } %>
         </div>
     </aside>
     <main id="main" tabindex="-1">
         <% if (error) { %><div class="notice error" role="alert"><%= error %></div><% } %>
         <%- body %>
-        <footer class="site-footer"><span><%= community %> · FreeToPlay</span><span>Dungeon and raid details from Blizzard’s WoW: Forever news posts</span></footer>
+        <footer class="site-footer"><span><%= community ? community + ' · ' : '' %>FreeToPlay</span><span><%= wow ? 'Dungeon and raid details from Blizzard’s WoW: Forever news posts' : 'Game discovery by IGDB' %></span></footer>
     </main>
     <div id="toast" class="toast" role="status" hidden></div>
 </body>

@@ -64,11 +64,8 @@ async function bootApp(directory, extraEnv = {}) {
         output: () => output,
         isSignedIn: async cookie => {
             const response = await fetch(`http://127.0.0.1:${port}/`, { headers: cookie ? { cookie } : {} });
-            // Nobody gets the calendar here: guests are asked to sign in (401), and these installs set no
-            // Discord server, so someone signed in is told membership can't be checked (503).
-            const signedIn = !(await response.text()).includes('Connect Discord');
-            assert.equal(response.status, signedIn ? 503 : 401);
-            return signedIn;
+            assert.equal(response.status, 200);
+            return !(await response.text()).includes('Connect Discord');
         },
         stop: async () => { child.kill(); await exited; }
     };

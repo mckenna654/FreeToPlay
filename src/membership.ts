@@ -1,7 +1,9 @@
 import { REST, Routes } from 'discord.js';
 
+import { isWowEdition } from './edition';
+
 // Who may use the website: members of DISCORD_GUILD_ID, looked up with the bot's token.
-// Looking up one member by ID needs no privileged intent.
+// Discord's reference lists no privileged intent for looking up one member by ID.
 export type Membership = 'member' | 'not_member' | 'unavailable';
 
 // Kept on an object so tests can stand in for Discord.
@@ -10,6 +12,9 @@ export const discordApi = {
         return new REST().setToken(process.env.DISCORD_BOT_TOKEN as string).get(Routes.guildMember(guildId, userId));
     }
 };
+
+// The WoW edition is always members-only. The original becomes members-only once a server is set.
+export const membersOnly = () => isWowEdition() || !!process.env.DISCORD_GUILD_ID?.trim();
 
 // Short, so someone who joins or leaves the server is noticed within a minute.
 const cache = new Map<string, { result: Membership; expires: number }>();

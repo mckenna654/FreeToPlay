@@ -1,7 +1,7 @@
 import { ACTIVITY_TYPES, FACTIONS, RULESETS, findActivity } from './activities';
 import { isRole, Role, ROLE_LABELS } from './roster';
 
-/** Older sessions kept an IGDB cover. Only that image host is accepted, so nothing else is ever loaded. */
+/** Covers only come from IGDB's image host, so a form can't make every visitor load an image from elsewhere. */
 export function coverUrl(value: unknown): string | null {
     if (typeof value !== 'string') return null;
     try {
@@ -37,6 +37,23 @@ export function artIndex(title: unknown): number {
 }
 
 export function validateSession(input: unknown, now = new Date()) {
+    const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+    const text = (key: string) => typeof body[key] === 'string' ? (body[key] as string).trim() : '';
+    const values = { title: text('title'), gameTitle: text('gameTitle'), description: text('description'),
+        date: text('date'), time: text('time'), maxPlayers: text('maxPlayers'), imageUrl: coverUrl(body.imageUrl) || '' };
+    const startTime = new Date(text('startTimeIso') || `${values.date}T${values.time}`);
+    const maxPlayers = Number(values.maxPlayers);
+    const errors: string[] = [];
+    if (!values.title || values.title.length > 100) errors.push('Give your session a title of 1–100 characters.');
+    if (!values.gameTitle || values.gameTitle.length > 150) errors.push('Enter a game name of 1–150 characters.');
+    if (values.description.length > 2000) errors.push('Keep your notes under 2,000 characters.');
+    if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 100) errors.push('Choose between 1 and 100 players.');
+    if (!Number.isFinite(startTime.getTime()) || startTime <= now) errors.push('Choose a date and time in the future.');
+    return { values, startTime, maxPlayers, errors };
+}
+
+// The WoW edition's form: an activity, faction and ruleset, and a roster by role or by player count.
+export function validateRun(input: unknown, now = new Date()) {
     const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
     const text = (key: string) => typeof body[key] === 'string' ? (body[key] as string).trim() : '';
     const values = { activityType: text('activityType'), title: text('title'), gameTitle: text('gameTitle'), description: text('description'),
