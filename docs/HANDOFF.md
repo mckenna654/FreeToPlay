@@ -17,8 +17,11 @@ Jake asked to fix GitHub's two Dependabot alerts on `main`.
 - `npm test`: 52 of 52. `prisma migrate deploy` on an empty database, `prisma generate` and `prisma validate` all succeed with the new `effect`, as the container's start-up runs them.
 - With npm 11.21.3: the PR 25 lock file fails `npm ci` with the same error as the build, and the rebuilt one passes. Then `prisma generate`, `npm test` 52 of 52, `npm audit` 0, and `prisma migrate deploy` on an empty database.
 
+**Released**
+- Jake asked for the merge. The PR 26 build published `ghcr.io/mckenna654/freetoplay:latest` and `:v1.9.2`, with 52 of 52 tests passing inside it. Dependabot alerts 36 and 37 show as fixed, and Dependabot PR 23 closed itself. Both branches are deleted. PR 21 (grouped updates) is still open and untouched.
+
 **Next step**
-Merge (publishes `latest` and `v1.9.2`), check the alerts close, and Jake moves the WoW container's tag to `:v1.9.2`.
+Optional: Jake moves the WoW container to `:v1.9.2`. Still owed: a screenshot of a real Discord post with the 1.9.1 picture.
 
 ## 2026-12-01: Pictures for WoW runs (v1.9.1, merged as PR 24)
 
