@@ -20,13 +20,14 @@ Jake chose one project over two: the WoW edition is the same code and image, swi
 - A fresh clone of the branch: `npm ci`, `prisma generate` and `npm test`, the same steps the Dockerfile's build stage runs.
 - Each new rule was broken on purpose once, and the matching test failed each time.
 - `prisma migrate deploy` over a database made with only the two older migrations kept its session and RSVP unchanged. `prisma migrate diff` finds no difference between the migrations and the schema.
+- Going back: the 1.8.4 code passed `prisma migrate deploy`, started, served the lobby and saved RSVPs on a database already upgraded by 1.9.0.
 - In headless Chrome with sample data, both editions side by side. WoW: the picker, the role split, creating a dungeon, switching role, a full role shown as unavailable to someone else. Original: the game form, creating a session, a guest seeing the lobby. Pages checked at 1440 and 390 wide.
 
 **Not checked**
 - Anything against real Discord: sign-in, the membership lookup, the buttons in the sign-up channel, and how the post looks there.
 - That the member lookup works with the privileged intents off. Discord's reference lists no intent for it, but it has not been tried.
 - The Docker image and `docker-compose.wow.yml`. Docker was not running and this Mac has no `docker compose`. Nothing ran on Unraid.
-- Real IGDB search after the script was reorganised. The original form was tried without IGDB credentials only.
+- Real IGDB search. After the script was reorganised, the original form's search was tried in Chrome with stand-in results (list, arrow keys, Enter, cover saved with the session), not with real IGDB credentials.
 
 **Take care**
 - Merging to `main` publishes `latest` and `v1.9.0`, and the original container picks it up on its next update. Its database gains the new columns on start. `v1.8.4` is the rollback.
