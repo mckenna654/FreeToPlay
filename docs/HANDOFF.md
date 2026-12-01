@@ -15,13 +15,18 @@
 **Checked (Node 24.13 on the Mac)**
 - `npm test`: 47 of 47, on the temporary test database.
 - Each new rule was broken on purpose once, and the matching test failed each time.
+- A fresh clone of the branch: `npm ci`, `prisma generate` and `npm test`, the same steps the Dockerfile's build stage runs. 47 of 47.
 - `prisma migrate deploy` over a database made with only the two older migrations kept its session and RSVP unchanged. `prisma migrate diff` finds no difference between the migrations and the schema.
 - In headless Chrome with sample data: the picker, the role split, creating a dungeon, switching role, a full role shown as unavailable to someone else, and the lobby, session, form and members-only pages at 1440 and 390 wide.
 
 **Not checked**
 - Anything against real Discord: sign-in, the membership lookup, the buttons in `#run-signups`, and how the post looks there.
-- The Docker image and `docker-compose.wow.yml`, because Docker was not running. Nothing ran on Unraid.
+- The Docker image and `docker-compose.wow.yml`. Docker was not running and this Mac has no `docker compose`, so the file was not even parsed. Nothing ran on Unraid.
+- That the member lookup works with the privileged intents off. Discord's reference lists no intent for it, but it has not been tried.
 - The README screenshots still show the original app. `scripts/capture-screenshots.cjs` was not rerun.
+
+**Take care**
+- Do not run the "Docker Image CI" workflow by hand from this branch. It tags `latest` and `v1.8.4`, so it would replace the original app's image with this edition.
 
 **Decisions left for Jake**
 - Version number and release notes. `package.json` is still 1.8.4, and the changelog entry is marked unreleased.

@@ -46,7 +46,7 @@ The edition is a second, separate instance: its own Discord application, its own
 
 1. **Discord application.** In the [Discord Developer Portal](https://discord.com/developers/applications) create a new application for it. Don't reuse the original's.
    - **OAuth2 → Redirects:** add `{BASE_URL}/auth/discord/callback`.
-   - **Bot:** create the bot and copy its token. No privileged intents are needed.
+   - **Bot:** create the bot and copy its token. Leave the privileged intents off: Discord's reference lists no intent for looking up one member, which is all the membership check does. This hasn't been tried against real Discord yet, so confirm it with the first sign-in.
    - Invite the bot to the Bedtime Raiders server with the `bot` scope and View Channel, Send Messages, Embed Links and Read Message History in `#run-signups`.
 2. **IDs.** With Developer Mode on in Discord, right-click the server → **Copy Server ID** (`DISCORD_GUILD_ID`), and right-click `#run-signups` → **Copy Channel ID** (`DISCORD_CHANNEL_ID`).
 3. **Settings.** Copy `.env.example` to `.env.wow` and fill it in. Set `BASE_URL` to the address people will use for this instance, and `DATABASE_URL` to `file:/app/data/prod.db`.
@@ -56,7 +56,7 @@ The edition is a second, separate instance: its own Discord application, its own
    docker compose -f docker-compose.wow.yml up -d --build
    ```
 
-   That builds the image from the branch and runs it as `freetoplay-wow` on port `3001`, with its database, saved logins and login secret in `./data-wow`.
+   That builds the image from the branch and runs it as `freetoplay-wow` on port `3001`, with its database, saved logins and login secret in `./data-wow`. These steps haven't been run yet: no image of this edition has been built.
 
 On Unraid, use the same values in a second container: name `freetoplay-wow`, host port `3001` → container `3000`, and host path `/mnt/user/appdata/freetoplay-wow/data/` → `/app/data`. The published image `ghcr.io/mckenna654/freetoplay:latest` is the original app, built from `main`, so this edition needs an image built from this branch.
 
