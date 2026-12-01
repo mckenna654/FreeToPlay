@@ -1,20 +1,21 @@
 # Handoff
 
-## 2026-12-01: Security updates (v1.9.2, branch `claude/security-fixes`)
+## 2026-12-01: Security updates (v1.9.2, PR 25, lock file fixed in PR 26)
 
 Jake asked to fix GitHub's two Dependabot alerts on `main`.
 
 **Changed**
 - `cross-spawn` 7.0.6 → 7.1.2 (alert 37, critical, Windows-only). It comes in through `prisma` → `@prisma/dev` → `foreground-child`, whose `^7.0.6` range allows the fix, so only the lock file changed.
 - `effect` 3.20.0 → 3.22.5 (alert 36, high, ReDoS). `@prisma/config` 7.10.1 pins `effect` to exactly 3.20.0, and no newer Prisma 7 release changes that, so `package.json` has `"overrides": { "effect": "^3.22.1" }`. Remove the override once Prisma ships a fixed pin.
-- npm also tidied the optional `@emnapi` entries of Tailwind's wasm32 build in the lock file. They are dev-only and not installed on macOS or Linux.
+- First attempt (PR 25) let the Mac's npm 11.6 rewrite the lock file. It dropped two `@emnapi` entries that the Docker build's npm 11.21 requires, so `npm ci` failed in the image build and nothing was published. PR 26 rebuilt the lock file from the 1.9.1 one and changed only the `cross-spawn` and `effect` entries (version, resolved, integrity).
+- **For lock file changes, run `npx npm@11.21.3 ci`** (the npm in `node:26-bookworm-slim` at this date) before merging. The Mac's own npm accepts lock files the build rejects.
 - Bumped to 1.9.2. No app code changed.
 - Dependabot PR 23 (cross-spawn) is covered by this. PR 21 (8 grouped updates) is separate and still open.
 
 **Checked (Node 24.13 on the Mac)**
 - `npm audit`: 0 vulnerabilities.
 - `npm test`: 52 of 52. `prisma migrate deploy` on an empty database, `prisma generate` and `prisma validate` all succeed with the new `effect`, as the container's start-up runs them.
-- A fresh clone: `npm ci`, `prisma generate`, `npm test`, the Dockerfile's build steps.
+- With npm 11.21.3: the PR 25 lock file fails `npm ci` with the same error as the build, and the rebuilt one passes. Then `prisma generate`, `npm test` 52 of 52, `npm audit` 0, and `prisma migrate deploy` on an empty database.
 
 **Next step**
 Merge (publishes `latest` and `v1.9.2`), check the alerts close, and Jake moves the WoW container's tag to `:v1.9.2`.
