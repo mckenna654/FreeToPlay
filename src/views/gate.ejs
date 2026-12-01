@@ -1,0 +1,15 @@
+<div class="page gate-page">
+    <% if (reason === 'signin') { %>
+        <h1>Members only</h1>
+        <p class="intro">This calendar is for members of the <strong><%= community %></strong> Discord server. Sign in with Discord to see runs and sign up.</p>
+        <a class="button button-primary button-large" href="/auth/discord">Connect Discord</a>
+    <% } else if (reason === 'not_member') { %>
+        <h1>You’re not in the server yet</h1>
+        <p class="intro">You’re signed in as <strong><%= user.username %></strong>, but that account isn’t a member of the <strong><%= community %></strong> Discord server. Join the server with this account, then come back.</p>
+        <div class="gate-actions"><a class="button button-primary button-large" href="">Check again</a><form action="/logout" method="POST"><button class="text-link" type="submit">Sign in with a different account</button></form></div>
+    <% } else { %>
+        <h1>We couldn’t check your membership</h1>
+        <p class="intro">The calendar is only shown to members of the <strong><%= community %></strong> Discord server, and Discord didn’t answer just now. Nothing is wrong with your account. Try again in a minute.</p>
+        <div class="gate-actions"><a class="button button-primary button-large" href="">Try again</a></div>
+    <% } %>
+</div>

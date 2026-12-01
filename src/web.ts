@@ -10,9 +10,12 @@ import { notifyNewSession, notifySessionCancelled, updateSessionDiscordMessage }
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth, isToday, addDays, addMonths, subDays, subMonths } from 'date-fns';
 import dns from 'dns';
 import { saveRsvp } from './rsvp';
+import { ACTIVITY_TYPES, activities, FACTIONS, levelLabel, RULESETS } from './activities';
+import { checkMembership } from './membership';
+import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
 import { artIndex, coverUrl, isOwnSiteRequest, sessionCalendar, validateSession } from './session-utils';
 
-// Force IPv4 DNS resolution for fetch/axios to fix ENOTFOUND errors
+// Force IPv4 DNS resolution to fix ENOTFOUND errors
 dns.setDefaultResultOrder('ipv4first');
 
 
@@ -101,6 +104,11 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // Pass user to views
+const errorMessages: Record<string, string> = {
+    full: 'This session is full. You can still choose maybe.',
+    role_full: 'That role is full. Your existing RSVP hasn’t changed. You can still choose another role or maybe.',
+    role: 'Choose Tank, Healer or DPS to join this run.'
+};
 app.use((req, res, next) => {
     res.locals.user = req.user;
     res.locals.currentPath = req.path;
@@ -108,87 +116,38 @@ app.use((req, res, next) => {
     res.locals.artIndex = artIndex;
     res.locals.format = format;
     res.locals.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    res.locals.error = req.query.error === 'full' ? 'This session is full. You can still choose maybe.'
-        : typeof req.query.error === 'string' ? 'Something went wrong. Please try again.' : null;
+    res.locals.error = typeof req.query.error !== 'string' ? null
+        : errorMessages[req.query.error] ?? 'Something went wrong. Please try again.';
+    res.locals.activities = activities;
+    res.locals.activityTypes = ACTIVITY_TYPES;
+    res.locals.factions = FACTIONS;
+    res.locals.rulesets = RULESETS;
+    res.locals.levelLabel = levelLabel;
+    res.locals.roleRoster = roleRoster;
+    res.locals.roleLabels = ROLE_LABELS;
+    res.locals.activityDetails = activityDetails;
+    res.locals.community = process.env.COMMUNITY_NAME?.trim() || 'Bedtime Raiders';
+    res.locals.member = false;
     next();
 });
 
-// IGDB Token Caching
-let igdbAccessToken: string | null = null;
-let igdbTokenExpiry: number = 0;
-
-async function getIGDBToken() {
-    if (igdbAccessToken && Date.now() < igdbTokenExpiry) {
-        return igdbAccessToken;
+// Everything past this point is for members of the Discord server only. Signing in and out stay
+// open, and static files were already served above.
+const openPaths = ['/auth/discord', '/auth/discord/callback', '/logout'];
+app.use(async (req, res, next) => {
+    if (openPaths.includes(req.path)) return next();
+    res.set('Cache-Control', 'private, no-store');
+    const user = req.user as any;
+    if (!user) {
+        if (!['GET', 'HEAD'].includes(req.method)) return res.redirect('/auth/discord');
+        return res.status(401).render('gate', { reason: 'signin' });
     }
-    try {
-        const response = await fetch(`https://id.twitch.tv/oauth2/token?client_id=${process.env.IGDB_CLIENT_ID}&client_secret=${process.env.IGDB_CLIENT_SECRET}&grant_type=client_credentials`, { method: 'POST' });
-        
-        if (!response.ok) {
-            console.error('Twitch Auth Failed:', await response.text());
-            return null;
-        }
-
-        const data = await response.json();
-        if (data.access_token) {
-            igdbAccessToken = data.access_token;
-            // expires_in is in seconds. Subtract 5 mins for safety.
-            igdbTokenExpiry = Date.now() + ((data.expires_in - 300) * 1000); 
-        }
-    } catch (e) {
-        console.error('Failed to fetch IGDB token (Network/DNS error):', e);
+    const membership = await checkMembership(user.id);
+    if (membership !== 'member') {
+        return res.status(membership === 'not_member' ? 403 : 503).render('gate', { reason: membership });
     }
-    return igdbAccessToken;
-}
-
-// Routes
-app.get('/api/games/search', async (req, res) => {
-    if (!process.env.IGDB_CLIENT_ID || !process.env.IGDB_CLIENT_SECRET) {
-        return res.json([]);
-    }
-
-    const query = req.query.q as string;
-    if (!query) return res.json([]);
-
-    try {
-        const token = await getIGDBToken();
-        if (!token) return res.json([]);
-
-        // Sanitize query to prevent syntax errors in IGDB apicalypse
-        const safeQuery = query.replace(/"/g, '');
-
-        const response = await fetch('https://api.igdb.com/v4/games', {
-            method: 'POST',
-            headers: {
-                'Client-ID': process.env.IGDB_CLIENT_ID,
-                'Authorization': `Bearer ${token}`,
-                'Accept': 'application/json',
-                'Content-Type': 'text/plain'
-            },
-            body: `search "${safeQuery}"; fields name, cover.image_id, artworks.image_id; limit 5;`
-        });
-        
-        const data = await response.json();
-        
-        if (Array.isArray(data)) {
-            // Map IGDB format to what our frontend expects
-            const results = data.map((game: any) => {
-                // Prefer 16:9 artworks for banners, fallback to cover art
-                const imageId = (game.artworks && game.artworks.length > 0) ? game.artworks[0].image_id : game.cover?.image_id;
-                return {
-                    name: game.name,
-                    // Use 1080p high-res image instead of small cover
-                    background_image: imageId ? `https://images.igdb.com/igdb/image/upload/t_1080p/${imageId}.jpg` : null
-                };
-            });
-            return res.json(results);
-        }
-        
-        res.json([]);
-    } catch (error) {
-        console.error('Error fetching games from IGDB:', error);
-        res.json([]);
-    }
+    res.locals.member = true;
+    next();
 });
 
 app.get('/', async (req, res) => {
@@ -246,7 +205,7 @@ app.get('/', async (req, res) => {
     const filter = req.query.filter === 'open' ? 'open' : req.query.filter === 'mine' && req.user ? 'mine' : 'all';
     const view = req.query.view === 'agenda' ? 'agenda' : req.query.view === 'calendar' ? 'calendar' : 'auto';
     const filteredSessions = sessions.filter(s => {
-        const matchesSearch = `${s.title} ${s.gameTitle} ${s.creator.username}`.toLowerCase().includes(query.toLowerCase());
+        const matchesSearch = `${s.title} ${s.gameTitle} ${s.creator.username} ${s.faction ?? ''} ${s.ruleset ?? ''}`.toLowerCase().includes(query.toLowerCase());
         const matchesFilter = filter === 'open' ? s.startTime > today && s.rsvps.filter(r => r.status === 'CONFIRMED').length < s.maxPlayers
             : filter === 'mine' ? s.creatorId === (req.user as any).id || s.rsvps.some(r => r.userId === (req.user as any).id && r.status !== 'DECLINED') : true;
         return matchesSearch && matchesFilter;
@@ -296,36 +255,35 @@ app.get('/sessions/new', (req, res) => {
 app.post('/sessions', async (req, res) => {
     if (!req.user) return res.redirect('/auth/discord');
 
-    const { values, startTime, maxPlayers, errors } = validateSession(req.body);
+    const { values, startTime, maxPlayers, errors, activityId, limits, hostRole, hostJoins } = validateSession(req.body);
     if (errors.length) return res.status(400).render('new-session', { values, errors });
-    const { gameTitle, imageUrl, title, description } = values;
+    const { activityType, gameTitle, title, description, faction, ruleset } = values;
     const user = req.user as any;
 
     try {
         const session = await prisma.gameSession.create({
             data: {
+                activityType,
+                activityId,
                 gameTitle,
-                gameCoverUrl: imageUrl || null,
                 title,
                 description,
+                faction,
+                ruleset,
                 maxPlayers,
+                tankLimit: limits?.TANK,
+                healerLimit: limits?.HEALER,
+                dpsLimit: limits?.DPS,
                 startTime,
                 creatorId: user.id,
-                rsvps: { create: { userId: user.id, status: 'CONFIRMED' } }
-            }
+                // A host can organise a run without taking a spot in it
+                ...(hostJoins ? { rsvps: { create: { userId: user.id, status: 'CONFIRMED', role: hostRole } } } : {})
+            },
+            include: { creator: true, rsvps: true }
         });
 
         if (process.env.DISCORD_CHANNEL_ID) {
-            const messageId = await notifyNewSession({
-                id: session.id,
-                gameTitle,
-                gameCoverUrl: imageUrl || null,
-                title,
-                description,
-                startTime,
-                maxPlayers: session.maxPlayers,
-                creatorName: user.username
-            }, process.env.DISCORD_CHANNEL_ID);
+            const messageId = await notifyNewSession(session, process.env.DISCORD_CHANNEL_ID);
 
             if (messageId) {
                 await prisma.gameSession.update({
@@ -373,13 +331,19 @@ app.post('/sessions/:id/rsvp', async (req, res) => {
 
     const user = req.user as any;
     const sessionId = req.params.id;
-    const status = req.body?.status;
+    // A role button on a dungeon or raid means "confirm me in this role".
+    const role = isRole(req.body?.role) ? req.body.role : null;
+    const status = role ? 'CONFIRMED' : req.body?.status;
 
     try {
         if (['CONFIRMED', 'TENTATIVE', 'DECLINED'].includes(status)) {
-            const result = await saveRsvp(sessionId, user.id, status);
-            if (result === 'full') return res.redirect(`/sessions/${sessionId}?error=full`);
+            const result = await saveRsvp(sessionId, user.id, status, role);
             if (result === 'missing') return res.status(404).send('Session not found');
+            if (result === 'role_required') return res.redirect(`/sessions/${sessionId}?error=role`);
+            if (result === 'full') {
+                const session = await prisma.gameSession.findUnique({ where: { id: sessionId } });
+                return res.redirect(`/sessions/${sessionId}?error=${session && roleLimits(session) ? 'role_full' : 'full'}`);
+            }
 
             // Update Discord message embed to reflect new slot count
             await updateSessionDiscordMessage(sessionId);

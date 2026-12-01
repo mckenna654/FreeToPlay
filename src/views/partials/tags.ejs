@@ -1,0 +1,1 @@
+<% const tagDetails = activityDetails(s); const tags = [locals.withType && s.activityType ? activityTypes[s.activityType] : null, s.faction, s.ruleset, tagDetails && tagDetails.levels, locals.withSize && tagDetails ? tagDetails.size : null].filter(Boolean); if (tags.length) { %><span class="run-tags"><% tags.forEach(tag => { %><span><%= tag %></span><% }) %></span><% } %>

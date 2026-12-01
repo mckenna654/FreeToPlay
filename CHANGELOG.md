@@ -5,6 +5,26 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [Unreleased] — WoW Forever edition (branch `wow-forever`)
+
+Not released and not versioned yet. This is a separate edition for the Bedtime Raiders Discord community. See the README for how to run it beside the original.
+
+### Added
+- An activity picker with Dungeon, Raid, PvP and Custom, and a bundled list of the WoW: Forever dungeons and raids Blizzard has published, with suggested levels and group size. Other names are saved as custom titles.
+- Faction and ruleset on the form, the event cards and the Discord post.
+- Role limits for dungeons and raids, with Tank, Healer, DPS, Maybe and Withdraw buttons in Discord and on the web. A switch into a full role keeps the existing spot, and Maybe holds no spot.
+- Hosts can pick a role or organise without taking a spot.
+- `DISCORD_GUILD_ID`: the website is only open to members of that Discord server. `COMMUNITY_NAME` sets the name shown on the site.
+
+### Changed
+- The IGDB game search is gone, along with `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`. Older sessions keep their cover art.
+- Guests no longer see the calendar. They are asked to sign in with Discord first.
+
+### Database
+- One migration that only adds optional columns. Existing sessions and RSVPs are kept as they are and keep the original RSVP flow.
+
+---
+
 ## [1.8.4] — 2026-11-05
 
 ### Security

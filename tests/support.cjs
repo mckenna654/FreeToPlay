@@ -4,12 +4,12 @@ const { mkdtempSync, readFileSync, readdirSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 
-function createDatabase(file) {
+function createDatabase(file, include = () => true) {
     const Database = require('better-sqlite3');
     const db = new Database(file);
     const migrations = path.resolve(__dirname, '../prisma/migrations');
     for (const name of readdirSync(migrations).sort()) {
-        if (name !== 'migration_lock.toml') db.exec(readFileSync(path.join(migrations, name, 'migration.sql'), 'utf8'));
+        if (name !== 'migration_lock.toml' && include(name)) db.exec(readFileSync(path.join(migrations, name, 'migration.sql'), 'utf8'));
     }
     return db;
 }
@@ -21,15 +21,15 @@ async function startFixture() {
     process.env.DISCORD_CLIENT_SECRET = '';
     process.env.DISCORD_BOT_TOKEN = '';
     process.env.DISCORD_CHANNEL_ID = '';
-    process.env.IGDB_CLIENT_ID = '';
-    process.env.IGDB_CLIENT_SECRET = '';
+    process.env.DISCORD_GUILD_ID = 'fixture-guild';
     process.env.BASE_URL = 'http://localhost:3000';
     process.env.SESSION_SECRET = 'isolated-fixture-only';
     createDatabase(path.join(directory, 'test.db')).close();
     const prisma = require('../dist/src/prisma').default;
     const people = [
         { id: 'alex', username: 'Alex' }, { id: 'sam', username: 'Sam' },
-        { id: 'jules', username: 'Jules' }, { id: 'morgan', username: 'Morgan' }
+        { id: 'jules', username: 'Jules' }, { id: 'morgan', username: 'Morgan' },
+        { id: 'outsider', username: 'Outsider' } // Signed in, but not in the Discord server
     ];
     for (const person of people) await prisma.user.create({ data: person });
     const startTime = new Date();
@@ -53,6 +53,10 @@ async function startFixture() {
         const person = people.find(p => p.id === req.headers['x-test-user']);
         if (person) req.user = person;
         next();
+    };
+    // Stands in for Discord's member lookup, answering the way Discord does for a stranger.
+    require('../dist/src/membership').discordApi.getMember = async (guildId, userId) => {
+        if (userId === 'outsider') throw Object.assign(new Error('Unknown Member'), { code: 10007 });
     };
     const app = require('../dist/src/web').default;
     const server = await new Promise((resolve, reject) => {

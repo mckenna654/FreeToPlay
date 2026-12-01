@@ -24,6 +24,14 @@ model GameSession {
   description      String
   startTime        DateTime
   maxPlayers       Int      @default(4)
+  // WoW Forever details. All empty on sessions saved before they existed.
+  activityType     String? // DUNGEON, RAID, PVP, CUSTOM
+  activityId       String? // Catalogue entry, empty for a custom title
+  faction          String?
+  ruleset          String?
+  tankLimit        Int?    // The three role limits are set together, for dungeons and raids
+  healerLimit      Int?
+  dpsLimit         Int?
   discordChannelId String?
   discordMessageId String?
   createdAt        DateTime @default(now())
@@ -37,6 +45,7 @@ model RSVP {
   sessionId String
   userId    String
   status    String      @default("CONFIRMED") // CONFIRMED, TENTATIVE, DECLINED
+  role      String?     // TANK, HEALER, DPS; only while confirmed in a session with role limits
   joinedAt  DateTime    @default(now())
   session   GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)

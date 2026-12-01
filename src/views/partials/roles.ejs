@@ -1,0 +1,1 @@
+<span class="role-counts"><% roster.forEach(r => { %><span class="role-count <%= r.open ? '' : 'is-full' %>" title="<%= r.label %>: <%= r.filled %> of <%= r.limit %> filled"><% if (locals.short) { %><abbr title="<%= r.label %>"><%= r.label.slice(0, 1) %></abbr><% } else { %><%= r.label %><% } %> <b><%= r.filled %>/<%= r.limit %></b></span><% }) %></span>

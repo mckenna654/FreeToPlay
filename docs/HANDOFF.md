@@ -1,5 +1,36 @@
 # Handoff
 
+## 2026-12-01: WoW Forever edition (branch `wow-forever`, local only, not pushed)
+
+**Changed**
+- `src/activities.ts` is the activity list: the nine new dungeons and three raids from Blizzard's 20 October 2026 news posts, plus the factions and rulesets. Returning dungeons aren't in Blizzard's posts, so they are custom titles.
+- `validateSession` takes the activity type, faction, ruleset, role limits and the host's spot. The server works out the catalogue entry and raid size itself.
+- `saveRsvp` in `src/rsvp.ts` takes a role. A session with the three role limits set needs a role to confirm; any other session uses `maxPlayers` as before.
+- `src/membership.ts` checks `DISCORD_GUILD_ID` membership with the bot's token, and `src/web.ts` gates every page except sign-in and sign-out. Unset or unreachable means closed.
+- `buildSessionMessage` in `src/bot.ts` builds the Discord post for both new and edited posts.
+- Migration `20261201000000_wow_forever` only adds optional columns.
+- The IGDB search route and settings are removed. `coverUrl` stays for old covers.
+- New files: `docker-compose.wow.yml`, `src/views/gate.ejs`, `partials/tags.ejs`, `partials/roles.ejs`, `tests/wow.test.cjs`.
+
+**Checked (Node 24.13 on the Mac)**
+- `npm test`: 47 of 47, on the temporary test database.
+- Each new rule was broken on purpose once, and the matching test failed each time.
+- `prisma migrate deploy` over a database made with only the two older migrations kept its session and RSVP unchanged. `prisma migrate diff` finds no difference between the migrations and the schema.
+- In headless Chrome with sample data: the picker, the role split, creating a dungeon, switching role, a full role shown as unavailable to someone else, and the lobby, session, form and members-only pages at 1440 and 390 wide.
+
+**Not checked**
+- Anything against real Discord: sign-in, the membership lookup, the buttons in `#run-signups`, and how the post looks there.
+- The Docker image and `docker-compose.wow.yml`, because Docker was not running. Nothing ran on Unraid.
+- The README screenshots still show the original app. `scripts/capture-screenshots.cjs` was not rerun.
+
+**Decisions left for Jake**
+- Version number and release notes. `package.json` is still 1.8.4, and the changelog entry is marked unreleased.
+- How the edition's image gets built. CI only builds `main`. Either build from the branch on the server, or add a workflow that publishes a `wow-forever` tag.
+- Whether this branch ever merges into `main`. Merging would make the original app members-only too.
+
+**Next step**
+Jake reviews the branch. After that: push it, create the second Discord application, and try a real sign-in and a real button click in a test channel before pointing it at `#run-signups`.
+
 ## 2026-11-05: Logo cleanup
 
 **Changed**

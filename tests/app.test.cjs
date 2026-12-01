@@ -5,7 +5,7 @@ const { validateSession, sessionCalendar, coverUrl, artIndex, isOwnSiteRequest }
 let fixture;
 before(async () => { fixture = await startFixture(); });
 after(async () => { if (fixture) await fixture.close(); });
-const get = (url, user) => fetch(fixture.baseUrl + url, { headers: user ? { 'x-test-user': user } : {} });
+const get = (url, user = 'alex') => fetch(fixture.baseUrl + url, { headers: user ? { 'x-test-user': user } : {} });
 const post = (url, data, user = 'alex') => fetch(fixture.baseUrl + url, {
     method: 'POST', redirect: 'manual',
     headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-test-user': user },
@@ -14,13 +14,14 @@ const post = (url, data, user = 'alex') => fetch(fixture.baseUrl + url, {
 
 test('noticeboard, guest, agenda, event, and host form render', async () => {
     for (const [url, user, expected] of [
-        ['/', null, 'Connect Discord'], ['/?view=agenda', 'alex', 'My sessions'],
+        ['/', null, 'Connect Discord'], // guests only get the sign-in page
+        ['/?view=agenda', 'alex', 'My sessions'],
         ['/sessions/bug-hunt', 'alex', 'You’re on the list'],
         ['/sessions/new?date=2030-10-15', 'alex', '2030-10-15'],
-        ['/?month=2030-01', null, 'Nothing on the calendar']
+        ['/?month=2030-01', 'alex', 'Nothing on the calendar']
     ]) {
         const response = await get(url, user);
-        assert.equal(response.status, 200, url);
+        assert.equal(response.status, user ? 200 : 401, url);
         assert.ok((await response.text()).includes(expected), url);
     }
 });
@@ -53,7 +54,7 @@ test('form rejects invalid data and preserves user input', async () => {
 });
 test('session creation respects browser instant and reserves host spot', async () => {
     const startTimeIso = '2035-01-01T09:00:00.000Z';
-    const response = await post('/sessions', { title: 'Timezone test', gameTitle: 'Chess', maxPlayers: '3', date: '2035-01-01', time: '20:00', startTimeIso, description: '', imageUrl: 'javascript:alert(1)' });
+    const response = await post('/sessions', { title: 'Timezone test', activityType: 'CUSTOM', gameTitle: 'Chess', faction: 'Horde', ruleset: 'PvP', hostRole: 'PLAYER', maxPlayers: '3', date: '2035-01-01', time: '20:00', startTimeIso, description: '', imageUrl: 'javascript:alert(1)' }); // covers are no longer accepted from the form
     assert.equal(response.status, 302);
     const id = response.headers.get('location').split('/').pop();
     const saved = await fixture.prisma.gameSession.findUnique({ where: { id }, include: { rsvps: true } });
@@ -243,8 +244,6 @@ test('covers are only accepted from the IGDB image host', () => {
     for (const url of ['https://evil.example/a.png', 'http://images.igdb.com/a.jpg', 'https://images.igdb.com.evil.example/a.jpg', 'https://evil.example/images.igdb.com/a.jpg']) {
         assert.equal(coverUrl(url), null, url);
     }
-    const { values } = validateSession({ imageUrl: 'https://evil.example/a.png' });
-    assert.equal(values.imageUrl, '');
 });
 test('over plain http, where browsers send no Sec-Fetch-Site, Origin decides', async () => {
     await seatedSession('over-http', 4, ['alex']);

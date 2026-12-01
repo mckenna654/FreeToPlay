@@ -1,4 +1,7 @@
-/** Covers only come from IGDB's image host, so a form can't make every visitor load an image from elsewhere. */
+import { ACTIVITY_TYPES, FACTIONS, RULESETS, findActivity } from './activities';
+import { isRole, Role, ROLE_LABELS } from './roster';
+
+/** Older sessions kept an IGDB cover. Only that image host is accepted, so nothing else is ever loaded. */
 export function coverUrl(value: unknown): string | null {
     if (typeof value !== 'string') return null;
     try {
@@ -36,17 +39,54 @@ export function artIndex(title: unknown): number {
 export function validateSession(input: unknown, now = new Date()) {
     const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
     const text = (key: string) => typeof body[key] === 'string' ? (body[key] as string).trim() : '';
-    const values = { title: text('title'), gameTitle: text('gameTitle'), description: text('description'),
-        date: text('date'), time: text('time'), maxPlayers: text('maxPlayers'), imageUrl: coverUrl(body.imageUrl) || '' };
+    const values = { activityType: text('activityType'), title: text('title'), gameTitle: text('gameTitle'), description: text('description'),
+        faction: text('faction'), ruleset: text('ruleset'), date: text('date'), time: text('time'), hostRole: text('hostRole'),
+        tankLimit: text('tankLimit'), healerLimit: text('healerLimit'), dpsLimit: text('dpsLimit'), maxPlayers: text('maxPlayers') };
     const startTime = new Date(text('startTimeIso') || `${values.date}T${values.time}`);
-    const maxPlayers = Number(values.maxPlayers);
     const errors: string[] = [];
+
+    const type = Object.hasOwn(ACTIVITY_TYPES, values.activityType) ? values.activityType : '';
+    if (!type) errors.push('Choose an activity type.');
+    const activity = findActivity(type, values.gameTitle);
+    if (activity) values.gameTitle = activity.name;
     if (!values.title || values.title.length > 100) errors.push('Give your session a title of 1–100 characters.');
-    if (!values.gameTitle || values.gameTitle.length > 150) errors.push('Enter a game name of 1–150 characters.');
+    if (!values.gameTitle || values.gameTitle.length > 150) errors.push('Enter an activity name of 1–150 characters.');
     if (values.description.length > 2000) errors.push('Keep your notes under 2,000 characters.');
-    if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 100) errors.push('Choose between 1 and 100 players.');
+    if (!FACTIONS.includes(values.faction)) errors.push('Choose a faction.');
+    if (!RULESETS.includes(values.ruleset)) errors.push('Choose a ruleset.');
     if (!Number.isFinite(startTime.getTime()) || startTime <= now) errors.push('Choose a date and time in the future.');
-    return { values, startTime, maxPlayers, errors };
+
+    // Dungeons and raids are limited by role. PvP and custom runs have one player limit.
+    let limits: Record<Role, number> | null = null;
+    let maxPlayers = Number(values.maxPlayers);
+    let hostRole: Role | null = null;
+    let hostJoins = false;
+    if (type === 'DUNGEON' || type === 'RAID') {
+        const counts = [values.tankLimit, values.healerLimit, values.dpsLimit].map(value => value === '' ? NaN : Number(value));
+        maxPlayers = counts[0] + counts[1] + counts[2];
+        if (!counts.every(count => Number.isInteger(count) && count >= 0)) {
+            errors.push('Set the tank, healer and DPS spots as whole numbers, using 0 for none.');
+        } else if (activity && maxPlayers !== activity.groupSize) {
+            errors.push(`${activity.name} is a ${activity.groupSize}-player run. Your roles add up to ${maxPlayers}.`);
+        } else if (maxPlayers < 1 || maxPlayers > 100) {
+            errors.push('Choose between 1 and 100 players.');
+        } else {
+            limits = { TANK: counts[0], HEALER: counts[1], DPS: counts[2] };
+        }
+        if (isRole(values.hostRole)) {
+            hostRole = values.hostRole;
+            hostJoins = true;
+            if (limits && !limits[hostRole]) errors.push(`There are no ${ROLE_LABELS[hostRole]} spots for you to take.`);
+        } else if (values.hostRole !== 'NONE') {
+            errors.push('Choose your role, or organise without taking a spot.');
+        }
+    } else if (type) {
+        if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 100) errors.push('Choose between 1 and 100 players.');
+        hostJoins = values.hostRole === 'PLAYER';
+        if (!hostJoins && values.hostRole !== 'NONE') errors.push('Choose your role, or organise without taking a spot.');
+    }
+
+    return { values, startTime, maxPlayers, errors, activityId: activity?.id ?? null, limits, hostRole, hostJoins };
 }
 
 const escapeCalendar = (text: string) => text.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');

@@ -39,7 +39,7 @@ const { startFixture } = require('../tests/support.cjs');
         ].join('-'));
         await page.getByLabel('Start time').fill('20:00');
         await page.getByLabel('Details and notes').fill('A few relaxed games with the usual crew. Meet in Discord five minutes before we drop.');
-        await page.getByRole('heading', { name: 'What are we playing?' }).click();
+        await page.getByRole('heading', { name: 'What are we running?' }).click();
         await page.screenshot({ path: output + '/create-session.png', fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(fixture.baseUrl + '/');

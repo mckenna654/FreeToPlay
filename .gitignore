@@ -3,10 +3,13 @@ dist
 dev.db
 dev.db-journal
 data
+data-wow
 .DS_Store
 
 # Keep environment variables out of version control
 .env
+.env.*
+!.env.example
 
 /generated
 
