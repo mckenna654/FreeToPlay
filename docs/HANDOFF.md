@@ -1,6 +1,6 @@
 # Handoff
 
-## 2026-12-01: Pictures for WoW runs (v1.9.1, branch `claude/wow-activity-art`)
+## 2026-12-01: Pictures for WoW runs (v1.9.1, merged as PR 24)
 
 Jake sent a screenshot of a real Hall of Thanes post in Discord (from his running WoW container: role counts, buttons and thumbnail all showing) and asked for a picture of the chosen activity, like the game art in the original edition.
 
@@ -19,8 +19,11 @@ Jake sent a screenshot of a real Hall of Thanes post in Discord (from his runnin
 **Not checked**
 - How Discord shows the Blizzard picture in a real post. Expected to work like the IGDB covers, but not seen.
 
+**Released**
+- Jake asked for the merge. PR 24 was squash-merged to `main`, and the build published `ghcr.io/mckenna654/freetoplay:latest` and `:v1.9.1`, with the tests passing inside it. The branch is deleted. No git tag or GitHub release was created.
+
 **Next step**
-Merge when Jake says so (that publishes `latest` and `v1.9.1`). His WoW container is pinned to `:v1.9.0`, so he changes the tag to `:v1.9.1` and applies. Then ask for a screenshot of a new or updated post.
+Jake's WoW container is pinned to `:v1.9.0`, so he changes the tag to `:v1.9.1` and applies. Then ask for a screenshot of a new or updated post.
 
 ## 2026-12-01: WoW Forever edition as a setting (v1.9.0, merged as PR 22)
 
