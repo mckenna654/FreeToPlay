@@ -1,5 +1,24 @@
 # Handoff
 
+## 2026-12-01: Security updates (v1.9.2, branch `claude/security-fixes`)
+
+Jake asked to fix GitHub's two Dependabot alerts on `main`.
+
+**Changed**
+- `cross-spawn` 7.0.6 → 7.1.2 (alert 37, critical, Windows-only). It comes in through `prisma` → `@prisma/dev` → `foreground-child`, whose `^7.0.6` range allows the fix, so only the lock file changed.
+- `effect` 3.20.0 → 3.22.5 (alert 36, high, ReDoS). `@prisma/config` 7.10.1 pins `effect` to exactly 3.20.0, and no newer Prisma 7 release changes that, so `package.json` has `"overrides": { "effect": "^3.22.1" }`. Remove the override once Prisma ships a fixed pin.
+- npm also tidied the optional `@emnapi` entries of Tailwind's wasm32 build in the lock file. They are dev-only and not installed on macOS or Linux.
+- Bumped to 1.9.2. No app code changed.
+- Dependabot PR 23 (cross-spawn) is covered by this. PR 21 (8 grouped updates) is separate and still open.
+
+**Checked (Node 24.13 on the Mac)**
+- `npm audit`: 0 vulnerabilities.
+- `npm test`: 52 of 52. `prisma migrate deploy` on an empty database, `prisma generate` and `prisma validate` all succeed with the new `effect`, as the container's start-up runs them.
+- A fresh clone: `npm ci`, `prisma generate`, `npm test`, the Dockerfile's build steps.
+
+**Next step**
+Merge (publishes `latest` and `v1.9.2`), check the alerts close, and Jake moves the WoW container's tag to `:v1.9.2`.
+
 ## 2026-12-01: Pictures for WoW runs (v1.9.1, merged as PR 24)
 
 Jake sent a screenshot of a real Hall of Thanes post in Discord (from his running WoW container: role counts, buttons and thumbnail all showing) and asked for a picture of the chosen activity, like the game art in the original edition.
