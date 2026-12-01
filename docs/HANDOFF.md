@@ -1,6 +1,6 @@
 # Handoff
 
-## 2026-12-01: WoW Forever edition as a setting (v1.9.0, branch `wow-forever`, local only, not pushed)
+## 2026-12-01: WoW Forever edition as a setting (v1.9.0, merged as PR 22)
 
 Jake chose one project over two: the WoW edition is the same code and image, switched on with `EDITION=wow`.
 
@@ -23,17 +23,21 @@ Jake chose one project over two: the WoW edition is the same code and image, swi
 - Going back: the 1.8.4 code passed `prisma migrate deploy`, started, served the lobby and saved RSVPs on a database already upgraded by 1.9.0.
 - In headless Chrome with sample data, both editions side by side. WoW: the picker, the role split, creating a dungeon, switching role, a full role shown as unavailable to someone else. Original: the game form, creating a session, a guest seeing the lobby. Pages checked at 1440 and 390 wide.
 
+**Released**
+- Jake asked for the merge. PR 22 was squash-merged to `main`, and the build published `ghcr.io/mckenna654/freetoplay:latest` and `:v1.9.0`. The build ran the tests on Linux with Node 26: 51 of 51.
+- The `wow-forever` branch is deleted. No git tag or GitHub release was created for 1.9.0.
+
 **Not checked**
 - Anything against real Discord: sign-in, the membership lookup, the buttons in the sign-up channel, and how the post looks there.
 - That the member lookup works with the privileged intents off. Discord's reference lists no intent for it, but it has not been tried.
-- The Docker image and `docker-compose.wow.yml`. Docker was not running and this Mac has no `docker compose`. Nothing ran on Unraid.
+- The image has not been started anywhere, and nothing ran on Unraid. `docker-compose.wow.yml` has never been run.
 - Real IGDB search. After the script was reorganised, the original form's search was tried in Chrome with stand-in results (list, arrow keys, Enter, cover saved with the session), not with real IGDB credentials.
 
 **Take care**
 - Merging to `main` publishes `latest` and `v1.9.0`, and the original container picks it up on its next update. Its database gains the new columns on start. `v1.8.4` is the rollback.
 
 **Next step**
-Jake reviews. Then push, open a PR and merge, wait for the image, and add the second container on Unraid with `EDITION=wow` (README, "Running it beside the original FreeToPlay"). Try a real sign-in and a button click in a test channel before pointing it at `#run-signups`.
+Jake adds the second container on Unraid with `EDITION=wow` (README, "Running it beside the original FreeToPlay"). Signed out, the site must say "Members only". Then try a real sign-in and a button click in a test channel before pointing it at `#run-signups`. GitHub also reports 2 Dependabot alerts on `main`, and Dependabot PR 21 is open.
 
 ## 2026-11-05: Logo cleanup
 
