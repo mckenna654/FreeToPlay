@@ -10,24 +10,27 @@ export type ActivityType = keyof typeof ACTIVITY_TYPES;
 export const FACTIONS = ['Alliance', 'Horde'];
 export const RULESETS = ['Normal', 'PvP', 'Roleplay', 'Roleplay PvP', 'Hardcore'];
 
-export interface Activity { id: string; type: ActivityType; name: string; minLevel: number; maxLevel: number; groupSize: number }
+export interface Activity { id: string; type: ActivityType; name: string; minLevel: number; maxLevel: number; groupSize: number; image: string }
 
-const dungeon = (id: string, name: string, minLevel: number, maxLevel: number): Activity => ({ id, type: 'DUNGEON', name, minLevel, maxLevel, groupSize: 5 });
-const raid = (id: string, name: string, groupSize: number): Activity => ({ id, type: 'RAID', name, minLevel: 60, maxLevel: 60, groupSize });
+// Each picture is the first screenshot under that dungeon or raid in the Blizzard posts above.
+// They are linked, not copied into this repo: Discord fetches them itself, and BASE_URL may be members-only.
+const media = (path: string) => `https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/${path}.png`;
+const dungeon = (id: string, name: string, minLevel: number, maxLevel: number, image: string): Activity => ({ id, type: 'DUNGEON', name, minLevel, maxLevel, groupSize: 5, image: media(image) });
+const raid = (id: string, name: string, groupSize: number, image: string): Activity => ({ id, type: 'RAID', name, minLevel: 60, maxLevel: 60, groupSize, image: media(image) });
 
 export const activities: Activity[] = [
-    dungeon('hall-of-thanes', 'Hall of Thanes', 13, 18),
-    dungeon('ruins-of-lordaeron', 'Ruins of Lordaeron', 15, 20),
-    dungeon('excavation-site', 'Excavation Site', 24, 29),
-    dungeon('city-of-dalaran', 'City of Dalaran', 28, 33),
-    dungeon('the-drowned-city', 'The Drowned City', 35, 40),
-    dungeon('krol-dok-stronghold', 'Krol’dok Stronghold', 40, 45),
-    dungeon('alcaz-prison', 'Alcaz Prison', 48, 53),
-    dungeon('blackmaw-hold', 'Blackmaw Hold', 55, 60),
-    dungeon('shapers-terrace', 'Shaper’s Terrace', 58, 60),
-    raid('barrow-deeps', 'Barrow Deeps', 10),
-    raid('hyjal-summit', 'Hyjal Summit', 20),
-    raid('onyxias-lair', 'Onyxia’s Lair', 40)
+    dungeon('hall-of-thanes', 'Hall of Thanes', 13, 18, 'XRAT25OFDIIQ1792014832498'),
+    dungeon('ruins-of-lordaeron', 'Ruins of Lordaeron', 15, 20, 'GTBUD9QLE3XW1792014833094'),
+    dungeon('excavation-site', 'Excavation Site', 24, 29, 'TFBBUPOTALTZ1792014832338'),
+    dungeon('city-of-dalaran', 'City of Dalaran', 28, 33, 'ha/HARQTHBQCYMR1792014060266'),
+    dungeon('the-drowned-city', 'The Drowned City', 35, 40, 'IM7F57KLDDNN1792014830908'),
+    dungeon('krol-dok-stronghold', 'Krol’dok Stronghold', 40, 45, '8K0OPATZI1MN1792014832735'),
+    dungeon('alcaz-prison', 'Alcaz Prison', 48, 53, 'QBF73F8ILIWZ1792014830857'),
+    dungeon('blackmaw-hold', 'Blackmaw Hold', 55, 60, 'LXIRE6TZL7KF1792014830769'),
+    dungeon('shapers-terrace', 'Shaper’s Terrace', 58, 60, 'N8SVJYXN9MAU1792014833421'),
+    raid('barrow-deeps', 'Barrow Deeps', 10, 'GDL98CW02PR11792099110823'),
+    raid('hyjal-summit', 'Hyjal Summit', 20, 'DLD9HJ9TBB2B1792099111008'),
+    raid('onyxias-lair', 'Onyxia’s Lair', 40, 'yx/YXLZY2IB88LB1792099381075')
 ];
 
 // People type a plain apostrophe where Blizzard prints a curly one.

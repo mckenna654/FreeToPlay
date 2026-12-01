@@ -1,7 +1,7 @@
 <%
 const type = activityTypes[values.activityType] ? values.activityType : 'DUNGEON';
 const hostRoles = [['TANK', 'Tank', 'for-roles'], ['HEALER', 'Healer', 'for-roles'], ['DPS', 'DPS', 'for-roles'], ['PLAYER', 'I’m playing', 'for-players'], ['NONE', 'Organise only', '']];
-const catalogue = activities.map(a => ({ type: a.type, name: a.name, size: a.groupSize, detail: levelLabel(a) + ' · ' + a.groupSize + ' players' }));
+const catalogue = activities.map(a => ({ type: a.type, name: a.name, size: a.groupSize, image: a.image, detail: levelLabel(a) + ' · ' + a.groupSize + ' players' }));
 %>
 <div class="page form-page">
     <a class="back-link" href="/"><%- include('partials/icon', { name: 'arrow-left' }) %> Back to the lobby</a>
@@ -25,6 +25,6 @@ const catalogue = activities.map(a => ({ type: a.type, name: a.name, size: a.gro
         </section>
         <section class="form-section"><h2>The plan <small>Optional</small></h2><div class="field"><label class="sr-only" for="description">Details and notes</label><textarea id="description" name="description" maxlength="2000" rows="4" placeholder="Summon time, loot rules, what to bring, voice channel."><%= values.description || '' %></textarea></div></section>
         <div class="form-actions"><a href="/" class="text-link">Cancel</a><button type="submit" class="button button-primary button-large">Create session</button></div>
-    </form><aside class="session-preview"><p class="preview-label">Lobby preview</p><div class="session-ticket"><div class="game-art art-fallback" id="preview-art" data-art="0" data-title="Your activity"><span class="art-title" id="preview-game">Your activity</span></div><div class="ticket-body"><div class="ticket-info"><h3 id="preview-title">Session name</h3><p id="preview-time">Date and time</p><span class="run-tags" id="preview-tags"></span><p class="ticket-seats"><span class="availability" id="preview-roster"></span></p></div></div></div><p class="preview-note">Your session will appear in the lobby. If the Discord bot is connected, your group gets a sign-up post there too.</p></aside></div>
+    </form><aside class="session-preview"><p class="preview-label">Lobby preview</p><div class="session-ticket"><div class="game-art art-fallback" id="preview-art" data-art="0" data-title="Your activity"><img id="preview-image" hidden alt="Selected activity artwork"><span class="art-title" id="preview-game">Your activity</span></div><div class="ticket-body"><div class="ticket-info"><h3 id="preview-title">Session name</h3><p id="preview-time">Date and time</p><span class="run-tags" id="preview-tags"></span><p class="ticket-seats"><span class="availability" id="preview-roster"></span></p></div></div></div><p class="preview-note">Your session will appear in the lobby. If the Discord bot is connected, your group gets a sign-up post there too.</p></aside></div>
     <script type="application/json" id="activity-catalogue"><%- JSON.stringify(catalogue).replace(/</g, '\\u003c') %></script>
 </div>

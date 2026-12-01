@@ -154,13 +154,14 @@ FreeToPlay uses Twitch's IGDB to power game search and cover art.
 Set `EDITION=wow` and the same image becomes a run calendar for a Discord community that organises pickup groups in WoW: Forever. It is one project with one image: a fix or feature in FreeToPlay reaches both editions in the same update. Organisers create runs on the web, and members sign up in Discord or on the web.
 
 - **Activity picker** in place of the game search: Dungeon, Raid, PvP or Custom, with a searchable list of the dungeons and raids Blizzard has published for WoW: Forever, showing the suggested levels and group size. Any other name is saved as a custom title.
+- **A picture for each listed dungeon and raid** on the Discord post, the lobby and the event page, in the same place the original edition shows game art. Custom titles and PvP show the coloured placeholder.
 - **Faction and ruleset** on the form, the event cards and the Discord post.
 - **Role limits** for dungeons and raids. Dungeons start at 1 tank, 1 healer and 3 DPS. A raid's size comes from the list and the host sets the split. PvP and custom sessions keep one player limit.
 - **Tank, Healer, DPS, Maybe and Withdraw** buttons in Discord and on the web, with one RSVP per person and the same limits in both places. A switch into a full role is refused and the existing spot is kept. Maybe holds no spot.
 - **Members only.** The calendar, creating sessions and web RSVPs need a Discord account that is in the server set as `DISCORD_GUILD_ID`.
 - Sessions created before the switch keep their original Join, Tentative and Decline flow.
 
-The list holds the nine new dungeons and three raids from Blizzard's news posts of 20 October 2026 ([dungeons](https://worldofwarcraft.blizzard.com/news/24301455), [raids](https://worldofwarcraft.blizzard.com/news/24303009)); factions and rulesets come from the [ruleset post](https://worldofwarcraft.blizzard.com/news/24302070). Blizzard's posts give no level ranges for returning dungeons, so those are entered as custom titles. To change the list, edit `src/activities.ts`.
+The list holds the nine new dungeons and three raids from Blizzard's news posts of 20 October 2026 ([dungeons](https://worldofwarcraft.blizzard.com/news/24301455), [raids](https://worldofwarcraft.blizzard.com/news/24303009)); factions and rulesets come from the [ruleset post](https://worldofwarcraft.blizzard.com/news/24302070). Blizzard's posts give no level ranges for returning dungeons, so those are entered as custom titles. The pictures are the first screenshot of each dungeon and raid in those posts. They are linked from Blizzard's site, not copied into this project, so Discord can show them even though the website is members-only. To change the list, edit `src/activities.ts`.
 
 This is a fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.
 
@@ -243,6 +244,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 
 | Version | Highlights |
 |---------|------------|
+| **1.9.1** | WoW edition: a picture for each listed dungeon and raid, in Discord and on the website |
 | **1.9.0** | WoW Forever edition (`EDITION=wow`): activity list, faction and ruleset, role limits, members-only website |
 | **1.8.4** | Forged-request protection now also covers plain `http` installs |
 | **1.8.3** | Fixes from a full code review: crash, security, player limit and calendar day fixes |
@@ -259,7 +261,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 | **1.1.0** | Game search + cover art |
 | **1.0.0** | Initial web app, Discord bot, Docker |
 
-> **Note:** Pull `ghcr.io/mckenna654/freetoplay:latest` or pin `:v1.9.0`.
+> **Note:** Pull `ghcr.io/mckenna654/freetoplay:latest` or pin `:v1.9.1`.
 > Do not pin old tags like `v1.0.0`–`v1.4.0` for production — those point at early snapshots.
 
 ---

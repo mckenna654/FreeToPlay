@@ -5,6 +5,13 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.9.1] — 2026-12-01
+
+### Added
+- **Pictures for WoW runs.** Each listed dungeon and raid now shows Blizzard's picture of it on the Discord post, the lobby ticket, the event page and the form preview, as game art does in the original edition. Existing runs get theirs too, because the picture comes from the activity list rather than being saved with the run. Custom titles and PvP keep the coloured placeholder.
+
+---
+
 ## [1.9.0] — 2026-12-01
 
 ### Added

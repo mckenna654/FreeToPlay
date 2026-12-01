@@ -1,5 +1,27 @@
 # Handoff
 
+## 2026-12-01: Pictures for WoW runs (v1.9.1, branch `claude/wow-activity-art`)
+
+Jake sent a screenshot of a real Hall of Thanes post in Discord (from his running WoW container: role counts, buttons and thumbnail all showing) and asked for a picture of the chosen activity, like the game art in the original edition.
+
+**Changed**
+- Each entry in `src/activities.ts` has an `image`: the first screenshot under that dungeon or raid in Blizzard's news posts 24301455 and 24303009, linked from `bnetcmsus-a.akamaihd.net`. Linked rather than copied into `public/`, because Discord must fetch it and `BASE_URL` is members-only, and to keep Blizzard's art out of the repo.
+- `sessionArt(session)` in `src/session-utils.ts` returns the IGDB cover, or the catalogue picture for the session's `activityId`. `coverUrl` is unchanged and still only accepts IGDB, so a form can't point the picture anywhere else.
+- `buildSessionMessage` (Discord), `partials/art.ejs` (lobby ticket and event page) use `sessionArt`. The form preview in `new-run.ejs` / `public/app.js` shows the picture when a listed activity is picked.
+- Nothing is saved in the database, so existing runs get pictures with no migration.
+- Footer credit now reads "details and pictures". Bumped to 1.9.1.
+
+**Checked (Node 24.13 on the Mac)**
+- All 12 picture links return 200 (1280×720; served as JPEG though the names end in .png). I looked at each one: all are in-game scenery, none is a map or table.
+- `npm test`: 52 of 52. New test: listed dungeon and raid posts carry their picture, a custom run has none, a posted non-IGDB `imageUrl` is still dropped, an IGDB cover still wins, and the website and form show the picture. Breaking `bot.ts` or `art.ejs` on purpose fails it.
+- Headless Chrome with sample data: the lobby, event page and form preview load the pictures; a custom title falls back to the placeholder; the event page still fits 390 wide.
+
+**Not checked**
+- How Discord shows the Blizzard picture in a real post. Expected to work like the IGDB covers, but not seen.
+
+**Next step**
+Merge when Jake says so (that publishes `latest` and `v1.9.1`). His WoW container is pinned to `:v1.9.0`, so he changes the tag to `:v1.9.1` and applies. Then ask for a screenshot of a new or updated post.
+
 ## 2026-12-01: WoW Forever edition as a setting (v1.9.0, merged as PR 22)
 
 Jake chose one project over two: the WoW edition is the same code and image, switched on with `EDITION=wow`.

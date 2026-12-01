@@ -1,5 +1,5 @@
 <% const going = s.rsvps.filter(r => r.status === 'CONFIRMED'); const spots = Math.max(0, s.maxPlayers - going.length); const roster = roleRoster(s); %><a href="/sessions/<%= s.id %>" class="session-ticket <%= locals.featured ? 'is-featured' : '' %>">
-    <%- include('art', { game: s.gameTitle, cover: s.gameCoverUrl }) %>
+    <%- include('art', { game: s.gameTitle, art: s }) %>
     <div class="ticket-body">
         <div class="ticket-date"><time data-local-month datetime="<%= s.startTime.toISOString() %>"><%= format(s.startTime, 'MMM') %></time><strong><time data-local-day datetime="<%= s.startTime.toISOString() %>"><%= format(s.startTime, 'd') %></time></strong></div>
         <div class="ticket-info">

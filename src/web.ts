@@ -14,7 +14,7 @@ import { ACTIVITY_TYPES, activities, FACTIONS, levelLabel, RULESETS } from './ac
 import { isWowEdition } from './edition';
 import { checkMembership, membersOnly } from './membership';
 import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
-import { artIndex, coverUrl, isOwnSiteRequest, sessionCalendar, validateRun, validateSession } from './session-utils';
+import { artIndex, isOwnSiteRequest, sessionArt, sessionCalendar, validateRun, validateSession } from './session-utils';
 
 // Force IPv4 DNS resolution for fetch/axios to fix ENOTFOUND errors
 dns.setDefaultResultOrder('ipv4first');
@@ -113,7 +113,7 @@ const errorMessages: Record<string, string> = {
 app.use((req, res, next) => {
     res.locals.user = req.user;
     res.locals.currentPath = req.path;
-    res.locals.coverUrl = coverUrl;
+    res.locals.sessionArt = sessionArt;
     res.locals.artIndex = artIndex;
     res.locals.format = format;
     res.locals.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;

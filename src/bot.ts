@@ -1,7 +1,7 @@
 import { Client, GatewayIntentBits, TextChannel, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, Interaction } from 'discord.js';
 import prisma from './prisma';
 import { saveRsvp } from './rsvp';
-import { coverUrl } from './session-utils';
+import { sessionArt } from './session-utils';
 import { activityDetails, isRole, Role, ROLE_LABELS, roleRoster } from './roster';
 import type { GameSession } from '../generated/prisma/client';
 
@@ -200,7 +200,7 @@ export const buildSessionMessage = (session: PostedSession) => {
         .setDescription(`**${session.gameTitle}**\n\n${session.description}`)
         .addFields(fields);
 
-    const cover = coverUrl(session.gameCoverUrl);
+    const cover = sessionArt(session);
     if (cover) embed.setImage(cover);
 
     const button = (action: string, label: string, style: ButtonStyle) =>
