@@ -5,6 +5,13 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.9.2] — 2026-12-01
+
+### Security
+- Updated two packages that Prisma's command-line tool uses, closing GitHub's two security alerts: `cross-spawn` 7.0.6 → 7.1.2 (critical, but only affects Windows) and `effect` 3.20.0 → 3.22.5 (high, a slow-regex issue). Prisma 7.10.1 pins `effect` to the old version, so `package.json` now overrides it. No app code changed.
+
+---
+
 ## [1.9.1] — 2026-12-01
 
 ### Added
