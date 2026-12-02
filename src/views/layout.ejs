@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f0f10">
-    <title><%= !member ? 'Members only' : currentPath === '/sessions/new' ? 'Host a session' : typeof session !== 'undefined' ? session.title : 'The lobby' %> · <%= siteName %></title>
+    <% const pageTitle = (!member ? 'Members only' : currentPath === '/sessions/new' ? 'Host a session' : typeof session !== 'undefined' ? session.title : 'The lobby') + ' · ' + siteName;
+       const pageDescription = wow ? 'Dungeon, raid and PvP sign-ups for members of ' + communityServer + '.' : 'Game sessions for your crew, with RSVPs that stay in sync with Discord.'; %>
+    <title><%= pageTitle %></title>
+    <meta name="description" content="<%= pageDescription %>">
+    <meta name="application-name" content="<%= siteName %>">
+    <meta name="apple-mobile-web-app-title" content="<%= siteName %>">
+    <meta property="og:site_name" content="<%= siteName %>">
+    <meta property="og:title" content="<%= pageTitle %>">
+    <meta property="og:description" content="<%= pageDescription %>">
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link href="/styles.css" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
@@ -13,7 +21,7 @@
 <body>
     <a href="#main" class="skip-link">Skip to content</a>
     <aside class="sidebar">
-        <a href="/" class="brand" aria-label="FreeToPlay home"><span class="brand-mark" aria-hidden="true"><%- include('partials/controller') %></span><span class="brand-word">FREE<span>TO</span>PLAY</span></a>
+        <a href="/" class="brand" aria-label="<%= siteName %> home"><span class="brand-mark" aria-hidden="true"><%- include('partials/controller') %></span><% if (wow) { %><span class="brand-word brand-name"><%= siteName %></span><% } else { %><span class="brand-word">FREE<span>TO</span>PLAY</span><% } %></a>
         <div class="sidebar-middle">
             <% if (member) { %><nav aria-label="Main navigation">
                 <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>" <%- currentPath === '/' ? 'aria-current="page"' : '' %>><%- include('partials/icon', { name: 'layout-grid' }) %> The lobby</a>
@@ -26,13 +34,13 @@
         </div>
         <div class="account">
             <% if (user) { %><span class="avatar"><% if (user.avatar) { %><img src="<%= user.avatar %>" alt=""><% } else { %><%= user.username.slice(0, 1).toUpperCase() %><% } %></span><div><strong><%= user.username %></strong><form action="/logout" method="POST"><button type="submit">Sign out</button></form></div>
-            <% } else { %><a href="/auth/discord" class="button button-secondary">Connect Discord</a><small><%= membersOnly ? 'For members of ' + (community ? 'the ' + community : 'our') + ' Discord server' : 'Sign in to host or join a session' %></small><% } %>
+            <% } else { %><a href="/auth/discord" class="button button-secondary">Connect Discord</a><small><%= membersOnly ? 'For members of ' + communityServer : 'Sign in to host or join a session' %></small><% } %>
         </div>
     </aside>
     <main id="main" tabindex="-1">
         <% if (error) { %><div class="notice error" role="alert"><%= error %></div><% } %>
         <%- body %>
-        <footer class="site-footer"><span><%= community ? community + ' · ' : '' %>FreeToPlay</span><span><%= wow ? 'Dungeon and raid details and pictures from Blizzard’s WoW: Forever news posts' : 'Game discovery by IGDB' %></span></footer>
+        <footer class="site-footer"><span><%= community ? community + ' · ' : '' %><%= editionName %></span><span><%= wow ? 'Dungeon and raid details and pictures from Blizzard’s WoW: Forever news posts' : 'Game discovery by IGDB' %></span></footer>
     </main>
     <div id="toast" class="toast" role="status" hidden></div>
 </body>

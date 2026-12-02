@@ -11,7 +11,7 @@ import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, fo
 import dns from 'dns';
 import { saveRsvp } from './rsvp';
 import { ACTIVITY_TYPES, activities, FACTIONS, levelLabel, RULESETS } from './activities';
-import { isWowEdition } from './edition';
+import { communityName, communityServer, editionName, isWowEdition, siteName } from './edition';
 import { checkMembership, membersOnly } from './membership';
 import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
 import { artIndex, isOwnSiteRequest, sessionArt, sessionCalendar, validateRun, validateSession } from './session-utils';
@@ -128,8 +128,10 @@ app.use((req, res, next) => {
     res.locals.roleLabels = ROLE_LABELS;
     res.locals.activityDetails = activityDetails;
     res.locals.wow = isWowEdition();
-    res.locals.community = process.env.COMMUNITY_NAME?.trim() || '';
-    res.locals.siteName = res.locals.community || 'FreeToPlay';
+    res.locals.community = communityName();
+    res.locals.siteName = siteName();
+    res.locals.editionName = editionName();
+    res.locals.communityServer = communityServer();
     res.locals.membersOnly = membersOnly();
     res.locals.member = !res.locals.membersOnly;
     next();
@@ -392,7 +394,7 @@ app.post('/sessions', async (req, res) => {
 app.get('/sessions/:id/calendar.ics', async (req, res) => {
     const session = await prisma.gameSession.findUnique({ where: { id: req.params.id } });
     if (!session) return res.status(404).send('Session not found');
-    res.setHeader('Content-Disposition', 'attachment; filename="freetoplay-session.ics"');
+    res.setHeader('Content-Disposition', `attachment; filename="${isWowEdition() ? 'wow-run' : 'freetoplay-session'}.ics"`);
     res.type('text/calendar').send(sessionCalendar(session, process.env.BASE_URL || 'http://localhost:3000'));
 });
 

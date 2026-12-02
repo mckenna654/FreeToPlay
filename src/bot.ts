@@ -3,6 +3,7 @@ import prisma from './prisma';
 import { saveRsvp } from './rsvp';
 import { sessionArt } from './session-utils';
 import { activityDetails, isRole, Role, ROLE_LABELS, roleRoster } from './roster';
+import { isWowEdition, siteName } from './edition';
 import type { GameSession } from '../generated/prisma/client';
 
 export const client = new Client({
@@ -195,10 +196,13 @@ export const buildSessionMessage = (session: PostedSession) => {
     const embed = new EmbedBuilder()
         .setTitle(`🎮 ${session.title}`)
         .setURL(`${baseUrl}/sessions/${session.id}`)
-        .setThumbnail('https://github.com/mckenna654/FreeToPlay/raw/main/public/small-logo.png')
         .setColor(0x0F172A) // Slate 900
         .setDescription(`**${session.gameTitle}**\n\n${session.description}`)
         .addFields(fields);
+    // The WoW edition belongs to whichever community hosts it, so its posts carry that community's
+    // name (COMMUNITY_NAME, or "WoW Run Calendar") instead of the FreeToPlay logo.
+    if (isWowEdition()) embed.setFooter({ text: siteName() });
+    else embed.setThumbnail('https://github.com/mckenna654/FreeToPlay/raw/main/public/small-logo.png');
 
     const cover = sessionArt(session);
     if (cover) embed.setImage(cover);

@@ -1,6 +1,8 @@
-# The WoW Forever edition, run beside the original FreeToPlay from the same code.
-# It has its own container name, port, settings file and data folder, so the two never share a
-# database, saved logins or Discord application.
+# The WoW Forever edition: a WoW: Forever run calendar for your Discord community, run beside the
+# original FreeToPlay from the same code. It has its own container name, port, settings file and
+# data folder, so the two never share a database, saved logins or Discord application.
+# Copy .env.example to .env.wow and fill it in. COMMUNITY_NAME there names the calendar; left
+# empty, it is called "WoW Run Calendar".
 services:
   freetoplay-wow:
     build: .
