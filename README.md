@@ -23,7 +23,7 @@ Log in with Discord, pick a game, set a time, and let friends RSVP from the web 
 
 Ideal for Unraid, Docker, Portainer, or any home server — with optional HTTPS via Nginx Proxy Manager.
 
-The same image also runs as a **WoW: Forever run calendar** when you set `EDITION=wow`. See [WoW Forever edition](#wow-forever-edition).
+The same image also runs as a **WoW: Forever run calendar** that any Discord community can host for itself when you set `EDITION=wow`. See [WoW Forever edition](#wow-forever-edition).
 
 ---
 
@@ -109,7 +109,7 @@ The gaming lobby: quiet dark surfaces, one lime accent, and game art on session 
 | `DISCORD_CHANNEL_ID` | Yes | Channel ID for session posts |
 | `EDITION` | No | Leave empty for the original FreeToPlay. Set to `wow` for the [WoW Forever edition](#wow-forever-edition) |
 | `DISCORD_GUILD_ID` | With `EDITION=wow` | Your Discord server's ID. When set, only its members can open the website, and the bot must be in that server. With `EDITION=wow` and no ID, the website stays closed to everyone |
-| `COMMUNITY_NAME` | No | Your community's name, shown on the website in place of FreeToPlay |
+| `COMMUNITY_NAME` | No | Your community's name. Shown on the website in place of FreeToPlay, and with `EDITION=wow` also in the sidebar, the members-only screens and the footer of Discord posts. Left empty, the WoW edition calls itself **WoW Run Calendar** |
 | `BASE_URL` | Yes | Public URL, e.g. `https://f2p.example.com` or `http://192.168.1.50:3000` |
 | `DATABASE_URL` | Yes | Must be `file:/app/data/prod.db` |
 | `SESSION_SECRET` | No | Signs login cookies. Leave it empty and the app creates a random one for you (see below) |
@@ -151,7 +151,7 @@ FreeToPlay uses Twitch's IGDB to power game search and cover art.
 
 ## WoW Forever edition
 
-Set `EDITION=wow` and the same image becomes a run calendar for a Discord community that organises pickup groups in WoW: Forever. It is one project with one image: a fix or feature in FreeToPlay reaches both editions in the same update. Organisers create runs on the web, and members sign up in Discord or on the web.
+Set `EDITION=wow` and the same image becomes a run calendar for a Discord community that organises pickup groups in WoW: Forever. Any community can host its own: nothing in it is tied to one guild or server, and it takes its name from `COMMUNITY_NAME`. It is one project with one image: a fix or feature in FreeToPlay reaches both editions in the same update. Organisers create runs on the web, and members sign up in Discord or on the web.
 
 - **Activity picker** in place of the game search: Dungeon, Raid, PvP or Custom, with a searchable list of the dungeons and raids Blizzard has published for WoW: Forever, showing the suggested levels and group size. Any other name is saved as a custom title.
 - **A picture for each listed dungeon and raid** on the Discord post, the lobby and the event page, in the same place the original edition shows game art. Custom titles and PvP show the coloured placeholder.
@@ -159,6 +159,7 @@ Set `EDITION=wow` and the same image becomes a run calendar for a Discord commun
 - **Role limits** for dungeons and raids. Dungeons start at 1 tank, 1 healer and 3 DPS. A raid's size comes from the list and the host sets the split. PvP and custom sessions keep one player limit.
 - **Tank, Healer, DPS, Maybe and Withdraw** buttons in Discord and on the web, with one RSVP per person and the same limits in both places. A switch into a full role is refused and the existing spot is kept. Maybe holds no spot.
 - **Members only.** The calendar, creating sessions and web RSVPs need a Discord account that is in the server set as `DISCORD_GUILD_ID`.
+- **Your community's name.** Set `COMMUNITY_NAME` and it appears in the browser tab, the sidebar, the members-only screens ("for members of the *Your Community* Discord server"), the page footer and the footer of each Discord sign-up post. Leave it empty and the calendar calls itself **WoW Run Calendar** and refers to "our Discord server".
 - Sessions created before the switch keep their original Join, Tentative and Decline flow.
 
 The list holds the nine new dungeons and three raids from Blizzard's news posts of 20 October 2026 ([dungeons](https://worldofwarcraft.blizzard.com/news/24301455), [raids](https://worldofwarcraft.blizzard.com/news/24303009)); factions and rulesets come from the [ruleset post](https://worldofwarcraft.blizzard.com/news/24302070). Blizzard's posts give no level ranges for returning dungeons, so those are entered as custom titles. The pictures are the first screenshot of each dungeon and raid in those posts. They are linked from Blizzard's site, not copied into this project, so Discord can show them even though the website is members-only. To change the list, edit `src/activities.ts`.
@@ -187,7 +188,21 @@ Run it as a second container from the same image. Give it its own Discord applic
 
    The host port and the data folder must differ from the original container's.
 
-With Docker Compose instead, copy `.env.example` to `.env.wow`, fill it in and run `docker compose -f docker-compose.wow.yml up -d --build`. That file sets `EDITION=wow`, port `3001` and the `./data-wow` folder for you. Neither route has been run yet.
+With Docker Compose instead, copy `.env.example` to `.env.wow`, fill it in and run `docker compose -f docker-compose.wow.yml up -d --build`. A filled-in `.env.wow` looks like this, with your own values in place of the placeholders:
+
+```ini
+DISCORD_CLIENT_ID="YOUR_DISCORD_CLIENT_ID"
+DISCORD_CLIENT_SECRET="YOUR_DISCORD_CLIENT_SECRET"
+DISCORD_BOT_TOKEN="YOUR_DISCORD_BOT_TOKEN"
+DISCORD_GUILD_ID="YOUR_DISCORD_SERVER_ID"
+DISCORD_CHANNEL_ID="YOUR_SIGN_UP_CHANNEL_ID"
+COMMUNITY_NAME="Your Community"
+BASE_URL="https://runs.example.com"
+DATABASE_URL="file:/app/data/prod.db"
+TZ="Australia/Sydney"
+```
+
+ That file sets `EDITION=wow`, port `3001` and the `./data-wow` folder for you. Neither route has been run yet.
 
 ---
 
@@ -220,7 +235,7 @@ Open `http://localhost:3000`.
 
 Each viewer sees calendar entries on the correct day for their own timezone, shown below the schedule. Which month's sessions are listed follows the server timezone, as do calendar days when JavaScript is off. Set the server/container `TZ` environment variable to your group's timezone (for example, `Australia/Sydney`) if needed. Ticket dates, calendar entry times, and session details are displayed in the viewer's local timezone when JavaScript is enabled. Without JavaScript, the form uses the labeled server timezone.
 
-Run `npm test` to build and check the app against an isolated temporary SQLite database. Tests cover page rendering, search/filter state, session validation and creation, RSVP/cancellation permissions, both editions, role limits, the members-only check, upgrading an existing database, calendar exports, and the login secret and saved logins. They do not load your `.env` or connect to Discord.
+Run `npm test` to build and check the app against an isolated temporary SQLite database. Tests cover page rendering, search/filter state, session validation and creation, RSVP/cancellation permissions, both editions, role limits, the members-only check, the WoW edition's naming with and without `COMMUNITY_NAME`, upgrading an existing database, calendar exports, and the login secret and saved logins. They do not load your `.env` or connect to Discord.
 
 For a local preview with sample sessions, run `node tests/support.cjs` after building and open the printed localhost URL. This fixture uses a separate temporary database; Discord login is intentionally disabled.
 

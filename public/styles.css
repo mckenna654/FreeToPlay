@@ -397,6 +397,13 @@ h3 {
 .brand-word span {
   color: var(--accent);
 }
+.brand-name {
+  min-width: 0;
+  max-width: 168px;
+  font-size: 18px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
 .sidebar-middle {
   flex: 1;
   padding-top: 32px;

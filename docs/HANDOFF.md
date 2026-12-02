@@ -1,5 +1,32 @@
 # Handoff
 
+## 2026-12-02: WoW edition as a run calendar any community can host (v1.10.0, local branch, not pushed)
+
+Jake asked for the WoW edition to work for any Discord community: no hard-coded branding, the name from `COMMUNITY_NAME`, "WoW Run Calendar" when it is empty, and his install still showing "Bedtime Raiders". He asked for the work to stay local for review: it is committed on `claude/wow-run-calendar-branding` and **not pushed**.
+
+**Audit**
+- No "Bedtime Raiders", guild URL, Discord ID or channel name was hard-coded in the app: the name already came from `COMMUNITY_NAME` (only the tests used it). What still said FreeToPlay in WoW mode: the browser tab when no name is set, the FREE TO PLAY sidebar wordmark, the footer, the members-only wording ("the The …" for names starting with "The"), the Discord post's FreeToPlay logo thumbnail (a link to this GitHub repo) and the `freetoplay-session.ics` file name.
+- Left alone on purpose: the calendar file's `PRODID` and `UID@freetoplay` (not shown, and changing the UID would duplicate events people already added), the container and image names, the controller icon, and the past release notes.
+
+**Changed**
+- `src/edition.ts`: `communityName()`, `editionName()` (FreeToPlay or WoW Run Calendar), `siteName()` and `communityServer()` ("the X Discord server" / "our Discord server"). `web.ts` passes them to the views. `bot.ts` uses `siteName()`.
+- `layout.ejs`: in WoW mode, the sidebar shows the site name in place of the FREE TO PLAY wordmark (`.brand-name` wraps long names). It also adds the description, application-name and Open Graph tags to every page, in both editions. The footer reads "<name> · WoW Run Calendar" or "WoW Run Calendar". `gate.ejs` uses `communityServer`.
+- WoW Discord posts: a footer with the site name instead of the logo thumbnail. Fields, picture and buttons unchanged. Original edition posts keep the thumbnail.
+- WoW calendar download: `wow-run.ics`.
+- Docs: README (env table, WoW section, an example `.env.wow` with placeholders), `.env.example`, `docker-compose.wow.yml` comments. Bumped to 1.10.0 with CHANGELOG and `docs/releases/v1.10.0.md`. No new setting and no migration.
+
+**Checked (Node 24.13 on the Mac)**
+- `npm test`: 59 of 59 (52 before). New `tests/branding.test.cjs`: WoW with `COMMUNITY_NAME` empty and set, covering titles, sidebar, footer, meta tags, sign-in, not-a-member and Discord-unreachable screens, a "The …" name, HTML escaping, the Discord post and the calendar file name. It also checks that no WoW page contains "FreeToPlay", "Bedtime" or "mckenna654" when the name is empty. New test in `editions.test.cjs`: the original edition keeps its wordmark, footer, logo thumbnail and `.ics` name. `wow.test.cjs` still runs with `COMMUNITY_NAME=Bedtime Raiders` and passes unchanged.
+- Five deliberate breakages (default name, bot footer, gate wording, sidebar, "The" handling) each failed a test.
+- `npx npm@11.21.3 ci` accepts the lock file (only its version lines changed), then 59 of 59 again.
+- Headless Chrome with sample data, at 1440 and 390 wide: sign-in screen and lobby with no name, "Bedtime Raiders" and a very long name. No sideways scrolling; long names wrap.
+
+**Not checked**
+- A real Discord post with the new footer, and Jake's running container. His container must still have `COMMUNITY_NAME=Bedtime Raiders` set (not visible from here) for the name to show.
+
+**Next step**
+Jake reviews the branch. If he approves, push it and open a PR; merging publishes `:latest` and `:v1.10.0`.
+
 ## 2026-12-01: Security updates (v1.9.2, PR 25, lock file fixed in PR 26)
 
 Jake asked to fix GitHub's two Dependabot alerts on `main`.

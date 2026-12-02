@@ -56,6 +56,8 @@ h3 { font-size: 15px; line-height: 20px; font-weight: 500; }
 .brand-mark .controller-icon { width: 24px; height: 20px; }
 .brand-word { font-family: Impact, "Arial Narrow", var(--sans); font-style: italic; font-size: 20px; line-height: 1; }
 .brand-word span { color: var(--accent); }
+/* A community's own name in the WoW edition: long names wrap instead of widening the sidebar. */
+.brand-name { min-width: 0; max-width: 168px; font-size: 18px; line-height: 1.1; overflow-wrap: anywhere; }
 .sidebar-middle { flex: 1; padding-top: 32px; }
 .sidebar nav { display: grid; gap: 2px; }
 .nav-link { display: flex; align-items: center; gap: 12px; height: 36px; padding-inline: 8px; border-radius: 8px; color: var(--secondary); transition: background-color .15s var(--ease), color .15s var(--ease); }

@@ -5,6 +5,19 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.10.0] — 2026-12-02
+
+### Changed
+- **The WoW edition is now a run calendar any Discord community can host.** Nothing on its website or in its Discord posts names FreeToPlay or one particular community any more. It takes its name from `COMMUNITY_NAME`, or calls itself **WoW Run Calendar** when that is empty.
+  - The browser tab, the sidebar name, the page footer, the members-only screens and new page descriptions for link previews all use that name.
+  - Discord sign-up posts show the name in their footer instead of the FreeToPlay logo. Everything else on the card is the same: picture, roles, counts and buttons. Existing posts pick it up the next time they change.
+  - Calendar downloads are called `wow-run.ics`.
+  - A name that already starts with "The" no longer reads "the The …".
+- Settings stay the same: an install that already sets `COMMUNITY_NAME` keeps showing it. The original edition is unchanged.
+- The README, `.env.example` and `docker-compose.wow.yml` explain the naming, and the README has an example `.env.wow` with placeholders.
+
+---
+
 ## [1.9.2] — 2026-12-01
 
 ### Security

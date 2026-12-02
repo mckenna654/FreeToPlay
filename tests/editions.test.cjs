@@ -52,3 +52,32 @@ test('a session with role limits behaves the same whichever edition shows it', a
     assert.equal(await saveRsvp('shared-run', 'sam', 'CONFIRMED', 'TANK'), 'full');
     assert.equal(await saveRsvp('shared-run', 'sam', 'CONFIRMED', 'DPS'), 'saved');
 });
+
+test('the original edition keeps its FreeToPlay name, wordmark, Discord logo and calendar file name', async () => {
+    const { buildSessionMessage } = require('../dist/src/bot');
+    const named = async () => {
+        const html = await (await get('/', 'alex')).text();
+        return { html, title: html.match(/<title>([^<]*)<\/title>/)[1], footer: html.match(/<footer class="site-footer"><span>([^<]*)<\/span>/)[1] };
+    };
+    try {
+        let lobby = await named();
+        assert.equal(lobby.title, 'The lobby · FreeToPlay');
+        assert.equal(lobby.footer, 'FreeToPlay');
+        assert.ok(lobby.html.includes('FREE<span>TO</span>PLAY'));
+        assert.ok(!lobby.html.includes('WoW Run Calendar'));
+        // A community name works as it did before the WoW edition was made generic.
+        process.env.COMMUNITY_NAME = 'Game Night Crew';
+        lobby = await named();
+        assert.equal(lobby.title, 'The lobby · Game Night Crew');
+        assert.equal(lobby.footer, 'Game Night Crew · FreeToPlay');
+        assert.ok(lobby.html.includes('FREE<span>TO</span>PLAY'));
+
+        const session = await fixture.prisma.gameSession.findUnique({ where: { id: 'bug-hunt' }, include: { creator: true, rsvps: true } });
+        const embed = buildSessionMessage(session).embeds[0].toJSON();
+        assert.equal(embed.thumbnail.url, 'https://github.com/mckenna654/FreeToPlay/raw/main/public/small-logo.png');
+        assert.equal(embed.footer, undefined);
+        assert.equal((await get('/sessions/bug-hunt/calendar.ics', 'alex')).headers.get('content-disposition'), 'attachment; filename="freetoplay-session.ics"');
+    } finally {
+        process.env.COMMUNITY_NAME = '';
+    }
+});
