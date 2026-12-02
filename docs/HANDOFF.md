@@ -1,8 +1,8 @@
 # Handoff
 
-## 2026-12-02: WoW edition as a run calendar any community can host (v1.10.0, local branch, not pushed)
+## 2026-12-02: WoW edition as a run calendar any community can host (v1.10.0, merged as PR 27)
 
-Jake asked for the WoW edition to work for any Discord community: no hard-coded branding, the name from `COMMUNITY_NAME`, "WoW Run Calendar" when it is empty, and his install still showing "Bedtime Raiders". He asked for the work to stay local for review: it is committed on `claude/wow-run-calendar-branding` and **not pushed**.
+Jake asked for the WoW edition to work for any Discord community: no hard-coded branding, the name from `COMMUNITY_NAME`, "WoW Run Calendar" when it is empty, and his install still showing "Bedtime Raiders". He reviewed it locally first, then asked for the merge and build.
 
 **Audit**
 - No "Bedtime Raiders", guild URL, Discord ID or channel name was hard-coded in the app: the name already came from `COMMUNITY_NAME` (only the tests used it). What still said FreeToPlay in WoW mode: the browser tab when no name is set, the FREE TO PLAY sidebar wordmark, the footer, the members-only wording ("the The …" for names starting with "The"), the Discord post's FreeToPlay logo thumbnail (a link to this GitHub repo) and the `freetoplay-session.ics` file name.
@@ -24,8 +24,11 @@ Jake asked for the WoW edition to work for any Discord community: no hard-coded 
 **Not checked**
 - A real Discord post with the new footer, and Jake's running container. His container must still have `COMMUNITY_NAME=Bedtime Raiders` set (not visible from here) for the name to show.
 
+**Released**
+- Jake asked for the merge. PR 27 was squash-merged to `main` (`c65d433`), and the build published `ghcr.io/mckenna654/freetoplay:latest` and `:v1.10.0` (same digest, `sha256:b1ae63f7…`), with 59 of 59 tests passing inside it. The branch is deleted. No git tag or GitHub release was created.
+
 **Next step**
-Jake reviews the branch. If he approves, push it and open a PR; merging publishes `:latest` and `:v1.10.0`.
+Jake moves his WoW container to `:v1.10.0` (no settings change needed if `COMMUNITY_NAME=Bedtime Raiders` is set), then checks the website and the footer on the next Discord post.
 
 ## 2026-12-01: Security updates (v1.9.2, PR 25, lock file fixed in PR 26)
 
