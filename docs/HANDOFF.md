@@ -15,6 +15,9 @@ Jake forwarded (via OpenBot from his phone) a Discord suggestion from a communit
 **Checked (Node 24.13 on the Mac)**
 - `npm test`: 60 of 60. New test in `wow.test.cjs`: Horde and Alliance runs show the right crest on their event page, the Horde one on the lobby ticket, a custom run still shows it, a pre-upgrade run shows none, the form carries both crest links, and `factionCrest` rejects odd input. `editions.test.cjs`: a WoW-made run shows its crest in the original edition, a game session shows none.
 - Both crest links return 200 with a browser-style Referer.
+- `npx npm@11.21.3 ci` accepts the lock file (only its two version lines changed), then `npm test` 60 of 60 again.
+- With the crest pointed at a dead link, the badge collapses to a tidy name-only pill in Chrome (no broken-image icon).
+- The image workflow only runs on pushes to `main`, so this branch push built and published nothing.
 - Headless Chrome with sample data at 1440 wide and in 390-wide frames: lobby (featured card, three queue cards incl. a placeholder one), event page and the form preview after clicking Horde then Alliance. Badges sit top-left, clear of the title, no sideways scrolling.
 
 **Not checked**
