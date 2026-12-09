@@ -1,6 +1,6 @@
 # Handoff
 
-## 2026-12-09: Faction crests on WoW run pictures (v1.10.1, branch `claude/openbot-20261209-164122-3e3c87`, not merged)
+## 2026-12-09: Faction crests on WoW run pictures (v1.10.1, merged by pull request)
 
 Jake forwarded (via OpenBot from his phone) a Discord suggestion from a community member: put a Horde / Alliance logo in the top-left corner of each run card's picture, because the small "Horde" tag is easy to miss.
 
@@ -21,10 +21,13 @@ Jake forwarded (via OpenBot from his phone) a Discord suggestion from a communit
 - Headless Chrome with sample data at 1440 wide and in 390-wide frames: lobby (featured card, three queue cards incl. a placeholder one), event page and the form preview after clicking Horde then Alliance. Badges sit top-left, clear of the title, no sideways scrolling.
 
 **Not checked**
-- Jake's live site and container. Not merged, no image built.
+- Jake's live site and container.
+
+**Released**
+- Jake asked (via OpenBot) for the merge. The branch was squash-merged to `main` by pull request, which starts the image build for `ghcr.io/mckenna654/freetoplay:latest` and `:v1.10.1`. Check its result with `gh run list --branch main --limit 1`. No git tag or GitHub release.
 
 **Next step**
-Jake reviews (or asks for a PR), merges, lets the build publish `:v1.10.1`, then moves the WoW container to that tag.
+Once the build is green, Jake moves his WoW container to `:v1.10.1` (no settings change) and checks a run card in the lobby. `:v1.10.0` is a safe way back.
 
 ## 2026-12-02: WoW edition as a run calendar any community can host (v1.10.0, merged as PR 27)
 
