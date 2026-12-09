@@ -309,6 +309,16 @@
             const shown = !!image && preview.dataset.failed !== image;
             preview.hidden = !shown;
             $('preview-art').classList.toggle('art-fallback', !shown);
+            // The faction's crest on the picture, as on the real card.
+            const faction = form.querySelector('input[name="faction"]:checked');
+            const crest = faction ? faction.dataset.crest : '';
+            $('preview-faction').hidden = !crest;
+            if (crest) {
+                if ($('preview-crest').getAttribute('src') !== crest) $('preview-crest').src = crest;
+                $('preview-faction-name').textContent = faction.value;
+                $('preview-faction').classList.toggle('is-horde', faction.value === 'Horde');
+                $('preview-faction').classList.toggle('is-alliance', faction.value === 'Alliance');
+            }
             const tags = [checked('faction'), $('ruleset').value, activity && activity.detail.split(' · ')[0]].filter(Boolean).map(text => {
                 const tag = document.createElement('span');
                 tag.textContent = text;

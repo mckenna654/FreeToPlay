@@ -10,7 +10,7 @@ import { notifyNewSession, notifySessionCancelled, updateSessionDiscordMessage }
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth, isToday, addDays, addMonths, subDays, subMonths } from 'date-fns';
 import dns from 'dns';
 import { saveRsvp } from './rsvp';
-import { ACTIVITY_TYPES, activities, FACTIONS, levelLabel, RULESETS } from './activities';
+import { ACTIVITY_TYPES, activities, factionCrest, FACTIONS, levelLabel, RULESETS } from './activities';
 import { communityName, communityServer, editionName, isWowEdition, siteName } from './edition';
 import { checkMembership, membersOnly } from './membership';
 import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
@@ -122,6 +122,7 @@ app.use((req, res, next) => {
     res.locals.activities = activities;
     res.locals.activityTypes = ACTIVITY_TYPES;
     res.locals.factions = FACTIONS;
+    res.locals.factionCrest = factionCrest;
     res.locals.rulesets = RULESETS;
     res.locals.levelLabel = levelLabel;
     res.locals.roleRoster = roleRoster;
