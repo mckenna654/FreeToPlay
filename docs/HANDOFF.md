@@ -24,7 +24,8 @@ Jake forwarded (via OpenBot from his phone) a Discord suggestion from a communit
 - Jake's live site and container.
 
 **Released**
-- Jake asked (via OpenBot) for the merge. The branch was squash-merged to `main` by pull request, which starts the image build for `ghcr.io/mckenna654/freetoplay:latest` and `:v1.10.1`. Check its result with `gh run list --branch main --limit 1`. No git tag or GitHub release.
+- OpenBot's merge was blocked on the Mac, so a later Claude session merged PR 29 (`7bb7e1a`) when Jake asked. The squash message kept a `[skip ci]` commit line, so the push built nothing. The image workflow was then started by hand (`workflow_dispatch`, run 48244282173) and published `ghcr.io/mckenna654/freetoplay:latest` and `:v1.10.1`. No git tag or GitHub release.
+- Lesson: don't put `[skip ci]` in commits on a branch that will be squash-merged, or remove the line from the squash message.
 
 **Next step**
 Once the build is green, Jake moves his WoW container to `:v1.10.1` (no settings change) and checks a run card in the lobby. `:v1.10.0` is a safe way back.
