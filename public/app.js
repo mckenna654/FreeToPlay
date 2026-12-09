@@ -319,7 +319,12 @@
                 $('preview-faction').classList.toggle('is-horde', faction.value === 'Horde');
                 $('preview-faction').classList.toggle('is-alliance', faction.value === 'Alliance');
             }
-            const tags = [checked('faction'), $('ruleset').value, activity && activity.detail.split(' · ')[0]].filter(Boolean).map(text => {
+            // The ruleset's short name (PvE, RP-PvP, …), as the option shows it.
+            const rulesetSelect = $('ruleset');
+            const ruleset = rulesetSelect.value ? rulesetSelect.options[rulesetSelect.selectedIndex].text : '';
+            $('preview-ruleset').textContent = ruleset;
+            $('preview-ruleset').hidden = !ruleset;
+            const tags = [checked('faction'), ruleset, activity && activity.detail.split(' · ')[0]].filter(Boolean).map(text => {
                 const tag = document.createElement('span');
                 tag.textContent = text;
                 return tag;

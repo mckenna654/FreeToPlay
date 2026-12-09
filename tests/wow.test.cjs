@@ -73,7 +73,7 @@ test('a catalogue dungeon saves its details, and the host can organise without a
     assert.deepEqual([session.faction, session.ruleset], ['Alliance', 'Normal']);
     assert.equal(session.rsvps.length, 0);
     const page = await (await get('/sessions/' + session.id, 'alex')).text();
-    for (const expected of ['Alliance', 'Normal', 'Levels 13–18', 'Tank', 'Healer', 'DPS', 'Withdraw', '0 of 1', '0 of 3']) assert.ok(page.includes(expected), expected);
+    for (const expected of ['Alliance', 'PvE', 'Levels 13–18', 'Tank', 'Healer', 'DPS', 'Withdraw', '0 of 1', '0 of 3']) assert.ok(page.includes(expected), expected);
 });
 
 test('raid size comes from the catalogue, and custom activities are allowed', async () => {
@@ -153,7 +153,7 @@ test('Discord posts show role counts and the right buttons for old and new sessi
     assert.equal(fields.Tank, '1/1 filled · 0 open');
     assert.equal(fields.DPS, '0/3 filled · 3 open');
     assert.equal(fields.Faction, 'Alliance');
-    assert.equal(fields.Ruleset, 'Normal');
+    assert.equal(fields.Ruleset, 'PvE', 'the ruleset by its short name');
 
     const old = await fixture.prisma.gameSession.findUnique({ where: { id: 'bug-hunt' }, include: { creator: true, rsvps: true } });
     assert.deepEqual(labels(buildSessionMessage(old)), ['Join (Confirmed)', 'Tentative', 'Decline', 'Web Dashboard']);
@@ -190,23 +190,25 @@ test('listed dungeons and raids show Blizzard\'s picture of them; custom runs an
     assert.ok((await (await get('/sessions/new', 'alex')).text()).includes('"image":"' + thanes + '"'), 'the form preview knows the pictures');
 });
 
-test('each run shows its faction\'s crest on its picture, in the lobby, on its page and in the form preview', async () => {
+test('each run shows its faction\'s crest and ruleset on its picture, in the lobby, on its page and in the form preview', async () => {
     const crests = { Alliance: 'https://render.worldofwarcraft.com/us/icons/56/ui_allianceicon.jpg', Horde: 'https://render.worldofwarcraft.com/us/icons/56/ui_hordeicon.jpg' };
-    const badge = faction => `<span class="faction-badge is-${faction.toLowerCase()}"><img src="${crests[faction]}" alt="" width="28" height="28">${faction}</span>`;
+    const badge = (faction, ruleset) => `<span class="faction-badge is-${faction.toLowerCase()}"><img src="${crests[faction]}" alt="" width="28" height="28">${faction}<span class="badge-ruleset">${ruleset}</span></span>`;
     // A day before the other new runs, so it makes the lobby's next four.
-    const horde = await create({ date: '2034-12-31', startTimeIso: '2034-12-31T09:00:00.000Z', activityType: 'RAID', gameTitle: 'Hyjal Summit', title: 'Hyjal for the Horde', faction: 'Horde', tankLimit: '2', healerLimit: '5', dpsLimit: '13' });
+    const horde = await create({ date: '2034-12-31', startTimeIso: '2034-12-31T09:00:00.000Z', activityType: 'RAID', gameTitle: 'Hyjal Summit', title: 'Hyjal for the Horde', faction: 'Horde', ruleset: 'Roleplay PvP', tankLimit: '2', healerLimit: '5', dpsLimit: '13' });
     const alliance = await create({ faction: 'Alliance' });
-    const custom = await create({ gameTitle: 'The Deadmines', faction: 'Horde' });
+    const custom = await create({ gameTitle: 'The Deadmines', faction: 'Horde', ruleset: 'Hardcore' });
+    assert.equal(horde.ruleset, 'Roleplay PvP', 'runs still save Blizzard\'s name for the ruleset');
 
     const hordePage = await (await get('/sessions/' + horde.id, 'alex')).text();
-    assert.ok(hordePage.includes(badge('Horde')), 'the Horde crest on the event page');
+    assert.ok(hordePage.includes(badge('Horde', 'RP-PvP')), 'the Horde crest and RP-PvP on the event page');
+    assert.ok(hordePage.includes('<span>RP-PvP</span>') && !hordePage.includes('Roleplay PvP'), 'the tags use the short name too');
     assert.ok(!hordePage.includes(crests.Alliance));
     const alliancePage = await (await get('/sessions/' + alliance.id, 'alex')).text();
-    assert.ok(alliancePage.includes(badge('Alliance')), 'the Alliance crest on the event page');
+    assert.ok(alliancePage.includes(badge('Alliance', 'PvE')), 'a Normal run reads as PvE');
     assert.ok(!alliancePage.includes(crests.Horde));
-    assert.ok((await (await get('/sessions/' + custom.id, 'alex')).text()).includes(badge('Horde')), 'a custom run with no picture still shows its crest');
+    assert.ok((await (await get('/sessions/' + custom.id, 'alex')).text()).includes(badge('Horde', 'Hardcore')), 'a custom run with no picture still shows its crest');
 
-    assert.ok((await (await get('/', 'alex')).text()).includes(badge('Horde')), 'the crest on the lobby ticket');
+    assert.ok((await (await get('/', 'alex')).text()).includes(badge('Horde', 'RP-PvP')), 'the crest and ruleset on the lobby ticket');
 
     // Runs saved before the WoW edition have no faction, so no crest.
     const old = await (await get('/sessions/bug-hunt', 'alex')).text();
@@ -215,8 +217,15 @@ test('each run shows its faction\'s crest on its picture, in the lobby, on its p
     const form = await (await get('/sessions/new', 'alex')).text();
     for (const faction of ['Alliance', 'Horde']) assert.ok(form.includes(`value="${faction}" data-crest="${crests[faction]}"`), `the form preview knows the ${faction} crest`);
     assert.ok(form.includes('id="preview-faction" hidden'));
+    assert.ok(form.includes('id="preview-ruleset" hidden'));
+    for (const [value, label] of [['Normal', 'PvE'], ['PvP', 'PvP'], ['Roleplay', 'RP-PvE'], ['Roleplay PvP', 'RP-PvP'], ['Hardcore', 'Hardcore']]) {
+        assert.match(form, new RegExp(`<option value="${value}" *>${label}</option>`), `the ${value} option reads ${label}`);
+    }
 
-    const { factionCrest } = require('../dist/src/activities');
+    const { factionCrest, rulesetLabel } = require('../dist/src/activities');
+    for (const value of [null, undefined, '']) assert.equal(rulesetLabel(value), null, String(value));
+    assert.equal(rulesetLabel('Seasonal'), 'Seasonal', 'an unknown ruleset keeps its own name');
+    assert.equal(rulesetLabel('__proto__'), '__proto__');
     for (const value of [null, undefined, '', 'horde', 'Scourge', 'constructor', '__proto__']) assert.equal(factionCrest(value), null, String(value));
 });
 
