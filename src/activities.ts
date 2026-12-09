@@ -10,6 +10,14 @@ export type ActivityType = keyof typeof ACTIVITY_TYPES;
 export const FACTIONS = ['Alliance', 'Horde'];
 export const RULESETS = ['Normal', 'PvP', 'Roleplay', 'Roleplay PvP', 'Hardcore'];
 
+// Each faction's crest, shown on the run's picture so the faction stands out at a glance.
+// Linked from Blizzard's own icon host, like the activity pictures below.
+const FACTION_CRESTS: Record<string, string> = {
+    Alliance: 'https://render.worldofwarcraft.com/us/icons/56/ui_allianceicon.jpg',
+    Horde: 'https://render.worldofwarcraft.com/us/icons/56/ui_hordeicon.jpg'
+};
+export const factionCrest = (faction: string | null | undefined) => (faction && Object.hasOwn(FACTION_CRESTS, faction) ? FACTION_CRESTS[faction] : null);
+
 export interface Activity { id: string; type: ActivityType; name: string; minLevel: number; maxLevel: number; groupSize: number; image: string }
 
 // Each picture is the first screenshot under that dungeon or raid in the Blizzard posts above.

@@ -1,5 +1,28 @@
 # Handoff
 
+## 2026-12-09: Faction crests on WoW run pictures (v1.10.1, branch `claude/openbot-20261209-164122-3e3c87`, not merged)
+
+Jake forwarded (via OpenBot from his phone) a Discord suggestion from a community member: put a Horde / Alliance logo in the top-left corner of each run card's picture, because the small "Horde" tag is easy to miss.
+
+**Changed**
+- `src/activities.ts`: `factionCrest(faction)` returns Blizzard's own faction icon (`render.worldofwarcraft.com/us/icons/56/ui_hordeicon.jpg` / `ui_allianceicon.jpg`) from a fixed lookup, or `null` for anything else (null, other strings, `__proto__`). Linked, not copied, like the activity pictures. Passed to views as `factionCrest` in `web.ts`.
+- `partials/art.ejs`: when the session has a faction, a `.faction-badge` (crest plus the faction name, red or blue edge) sits top-left on the picture. This covers lobby tickets, the featured "Next up" card and the event page. Custom titles on the coloured placeholder get it too.
+- Form preview: the faction radios carry `data-crest`, and `public/app.js` shows the same badge in the "Lobby preview" when a faction is picked.
+- Styles in `src/styles/app.css` (and the rebuilt, tracked `public/styles.css`). The icon is only 56 px, so the crest is drawn at 28 px.
+- Left alone on purpose: the Discord post and the month-calendar chips (the request was about the website card).
+- Bumped to 1.10.1 (`package.json`, the two version lines in `package-lock.json` edited by hand), CHANGELOG, `docs/releases/v1.10.1.md`, README (WoW features list, and the version table now has 1.10.0 and 1.10.1).
+
+**Checked (Node 24.13 on the Mac)**
+- `npm test`: 60 of 60. New test in `wow.test.cjs`: Horde and Alliance runs show the right crest on their event page, the Horde one on the lobby ticket, a custom run still shows it, a pre-upgrade run shows none, the form carries both crest links, and `factionCrest` rejects odd input. `editions.test.cjs`: a WoW-made run shows its crest in the original edition, a game session shows none.
+- Both crest links return 200 with a browser-style Referer.
+- Headless Chrome with sample data at 1440 wide and in 390-wide frames: lobby (featured card, three queue cards incl. a placeholder one), event page and the form preview after clicking Horde then Alliance. Badges sit top-left, clear of the title, no sideways scrolling.
+
+**Not checked**
+- Jake's live site and container. Not merged, no image built.
+
+**Next step**
+Jake reviews (or asks for a PR), merges, lets the build publish `:v1.10.1`, then moves the WoW container to that tag.
+
 ## 2026-12-02: WoW edition as a run calendar any community can host (v1.10.0, merged as PR 27)
 
 Jake asked for the WoW edition to work for any Discord community: no hard-coded branding, the name from `COMMUNITY_NAME`, "WoW Run Calendar" when it is empty, and his install still showing "Bedtime Raiders". He reviewed it locally first, then asked for the merge and build.

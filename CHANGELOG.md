@@ -5,6 +5,15 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.10.1] — 2026-12-09
+
+### Added
+- **Faction crests on WoW runs.** Each run's picture now shows a Horde or Alliance badge in its top-left corner: the faction's crest and name, edged in red or blue. It appears on the lobby tickets, the event page and the preview beside the form, so the faction stands out at a glance instead of only in the small tag underneath. Suggested by a member of the community.
+- Runs already on the calendar get the badge too. Runs with no faction (original edition sessions) show none.
+- The crests are Blizzard's own faction icons, linked from Blizzard's icon site like the activity pictures, not copied into FreeToPlay.
+
+---
+
 ## [1.10.0] — 2026-12-02
 
 ### Changed

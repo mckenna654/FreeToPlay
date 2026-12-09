@@ -48,6 +48,8 @@ test('a session with role limits behaves the same whichever edition shows it', a
         creatorId: 'alex', startTime: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3), rsvps: { create: { userId: 'alex', status: 'CONFIRMED', role: 'TANK' } } } });
     const page = await (await get('/sessions/shared-run', 'sam')).text();
     for (const expected of ['name="role"', 'Levels 13–18', 'Alliance', 'Withdraw']) assert.ok(page.includes(expected), expected);
+    assert.ok(page.includes('<img src="https://render.worldofwarcraft.com/us/icons/56/ui_allianceicon.jpg"'), 'the faction crest shows here too');
+    assert.ok(!(await (await get('/sessions/bug-hunt', 'sam')).text()).includes('class="faction-badge'), 'a game session has no faction crest');
     assert.equal(await saveRsvp('shared-run', 'sam', 'CONFIRMED'), 'role_required');
     assert.equal(await saveRsvp('shared-run', 'sam', 'CONFIRMED', 'TANK'), 'full');
     assert.equal(await saveRsvp('shared-run', 'sam', 'CONFIRMED', 'DPS'), 'saved');
