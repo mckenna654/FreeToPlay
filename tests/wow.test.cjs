@@ -190,6 +190,36 @@ test('listed dungeons and raids show Blizzard\'s picture of them; custom runs an
     assert.ok((await (await get('/sessions/new', 'alex')).text()).includes('"image":"' + thanes + '"'), 'the form preview knows the pictures');
 });
 
+test('each run shows its faction\'s crest on its picture, in the lobby, on its page and in the form preview', async () => {
+    const crests = { Alliance: 'https://render.worldofwarcraft.com/us/icons/56/ui_allianceicon.jpg', Horde: 'https://render.worldofwarcraft.com/us/icons/56/ui_hordeicon.jpg' };
+    const badge = faction => `<span class="faction-badge is-${faction.toLowerCase()}"><img src="${crests[faction]}" alt="" width="28" height="28">${faction}</span>`;
+    // A day before the other new runs, so it makes the lobby's next four.
+    const horde = await create({ date: '2034-12-31', startTimeIso: '2034-12-31T09:00:00.000Z', activityType: 'RAID', gameTitle: 'Hyjal Summit', title: 'Hyjal for the Horde', faction: 'Horde', tankLimit: '2', healerLimit: '5', dpsLimit: '13' });
+    const alliance = await create({ faction: 'Alliance' });
+    const custom = await create({ gameTitle: 'The Deadmines', faction: 'Horde' });
+
+    const hordePage = await (await get('/sessions/' + horde.id, 'alex')).text();
+    assert.ok(hordePage.includes(badge('Horde')), 'the Horde crest on the event page');
+    assert.ok(!hordePage.includes(crests.Alliance));
+    const alliancePage = await (await get('/sessions/' + alliance.id, 'alex')).text();
+    assert.ok(alliancePage.includes(badge('Alliance')), 'the Alliance crest on the event page');
+    assert.ok(!alliancePage.includes(crests.Horde));
+    assert.ok((await (await get('/sessions/' + custom.id, 'alex')).text()).includes(badge('Horde')), 'a custom run with no picture still shows its crest');
+
+    assert.ok((await (await get('/', 'alex')).text()).includes(badge('Horde')), 'the crest on the lobby ticket');
+
+    // Runs saved before the WoW edition have no faction, so no crest.
+    const old = await (await get('/sessions/bug-hunt', 'alex')).text();
+    assert.ok(!old.includes('class="faction-badge'));
+
+    const form = await (await get('/sessions/new', 'alex')).text();
+    for (const faction of ['Alliance', 'Horde']) assert.ok(form.includes(`value="${faction}" data-crest="${crests[faction]}"`), `the form preview knows the ${faction} crest`);
+    assert.ok(form.includes('id="preview-faction" hidden'));
+
+    const { factionCrest } = require('../dist/src/activities');
+    for (const value of [null, undefined, '', 'horde', 'Scourge', 'constructor', '__proto__']) assert.equal(factionCrest(value), null, String(value));
+});
+
 test('only members of the Discord server can see or change anything', async () => {
     const { id } = await create();
     const urls = ['/', '/sessions/new', `/sessions/${id}`, `/sessions/${id}/calendar.ics`];
