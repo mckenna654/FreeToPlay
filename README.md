@@ -155,7 +155,7 @@ Set `EDITION=wow` and the same image becomes a run calendar for a Discord commun
 
 - **Activity picker** in place of the game search: Dungeon, Raid, PvP or Custom, with a searchable list of the dungeons and raids Blizzard has published for WoW: Forever, showing the suggested levels and group size. Any other name is saved as a custom title.
 - **A picture for each listed dungeon and raid** on the Discord post, the lobby and the event page, in the same place the original edition shows game art. Custom titles and PvP show the coloured placeholder.
-- **Faction and ruleset** on the form, the event cards and the Discord post. Each run's picture also shows a Horde or Alliance crest in its corner.
+- **Faction and ruleset** on the form, the event cards and the Discord post. Each run's picture also shows a Horde or Alliance crest and the ruleset in its corner. Rulesets read as players say them: PvE, PvP, RP-PvE, RP-PvP and Hardcore.
 - **Role limits** for dungeons and raids. Dungeons start at 1 tank, 1 healer and 3 DPS. A raid's size comes from the list and the host sets the split. PvP and custom sessions keep one player limit.
 - **Tank, Healer, DPS, Maybe and Withdraw** buttons in Discord and on the web, with one RSVP per person and the same limits in both places. A switch into a full role is refused and the existing spot is kept. Maybe holds no spot.
 - **Members only.** The calendar, creating sessions and web RSVPs need a Discord account that is in the server set as `DISCORD_GUILD_ID`.
@@ -259,6 +259,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 
 | Version | Highlights |
 |---------|------------|
+| **1.10.2** | WoW edition: the ruleset beside the crest, with short names (PvE, PvP, RP-PvE, RP-PvP) |
 | **1.10.1** | WoW edition: a Horde or Alliance crest on each run's picture |
 | **1.10.0** | WoW edition as a run calendar any Discord community can host |
 | **1.9.2** | Security updates for two packages Prisma uses (`cross-spawn`, `effect`) |

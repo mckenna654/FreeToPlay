@@ -2,6 +2,7 @@ import { Client, GatewayIntentBits, TextChannel, EmbedBuilder, ActionRowBuilder,
 import prisma from './prisma';
 import { saveRsvp } from './rsvp';
 import { sessionArt } from './session-utils';
+import { rulesetLabel } from './activities';
 import { activityDetails, isRole, Role, ROLE_LABELS, roleRoster } from './roster';
 import { isWowEdition, siteName } from './edition';
 import type { GameSession } from '../generated/prisma/client';
@@ -181,7 +182,7 @@ export const buildSessionMessage = (session: PostedSession) => {
     if (roster) {
         add('Time', time, false);
         add('Faction', session.faction || 'Any');
-        add('Ruleset', session.ruleset || 'Any');
+        add('Ruleset', rulesetLabel(session.ruleset) || 'Any');
         add('Host', session.creator.username);
         if (details) add('Suggested', `${details.levels} · ${details.size}`, false);
         roster.forEach(r => add(r.label, `${r.filled}/${r.limit} filled · ${r.open} open`));
@@ -190,7 +191,8 @@ export const buildSessionMessage = (session: PostedSession) => {
         add('Slots', `${confirmedCount} / ${session.maxPlayers} Filled`);
         add('Host', session.creator.username);
         if (session.faction) add('Faction', session.faction);
-        if (session.ruleset) add('Ruleset', session.ruleset);
+        const ruleset = rulesetLabel(session.ruleset);
+        if (ruleset) add('Ruleset', ruleset);
     }
 
     const embed = new EmbedBuilder()

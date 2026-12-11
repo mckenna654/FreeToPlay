@@ -1,5 +1,26 @@
 # Handoff
 
+## 2026-12-09: The ruleset on WoW run pictures (v1.10.2)
+
+After the crests went out, Jake asked for the ruleset on the badge too, named PvP, PvE, RP-PvP and RP-PvE.
+
+**Changed**
+- `src/activities.ts`: `rulesetLabel()` maps Blizzard's names to the short ones (Normal → PvE, Roleplay → RP-PvE, Roleplay PvP → RP-PvP; PvP and Hardcore unchanged; anything unknown keeps its own name). The database still stores Blizzard's names, so there is no migration.
+- The badge (`partials/art.ejs`) shows the ruleset after the faction, behind a thin divider (`.badge-ruleset`). The form's options keep Blizzard's names as their values but show the short names, and `public/app.js` copies the chosen one into the preview badge and tags.
+- Short names also in the card tags, the month calendar, Discord posts (`bot.ts`) and lobby search (either name matches).
+- Hardcore was kept: Blizzard lists it and runs may already use it. Jake's four names cover the other four rulesets.
+- Bumped to 1.10.2 with CHANGELOG, `docs/releases/v1.10.2.md` and README.
+
+**Checked (Node 24.13 on the Mac)**
+- `npm test`: 60 of 60. The crest test now covers the ruleset in the badge on the event page and lobby, the short name in the tags, all five form options, the stored value staying "Roleplay PvP", and `rulesetLabel` on empty or unknown input. The Discord test expects "PvE".
+- Headless Chrome (playwright-core with the Mac's Chrome, fixture data only) at 1440 and 390 wide: lobby, event page, calendar and the form preview after picking Horde and RP-PvP. No sideways scrolling; badges fit on phone cards.
+
+**Not checked**
+- A real Discord post, and Jake's live container.
+
+**Next step**
+Merge, build, then move the WoW container to `:v1.10.2`.
+
 ## 2026-12-09: Faction crests on WoW run pictures (v1.10.1, merged by pull request)
 
 Jake forwarded (via OpenBot from his phone) a Discord suggestion from a community member: put a Horde / Alliance logo in the top-left corner of each run card's picture, because the small "Horde" tag is easy to miss.

@@ -9,6 +9,10 @@ export type ActivityType = keyof typeof ACTIVITY_TYPES;
 
 export const FACTIONS = ['Alliance', 'Horde'];
 export const RULESETS = ['Normal', 'PvP', 'Roleplay', 'Roleplay PvP', 'Hardcore'];
+// How each ruleset reads on the site and in Discord: the short names players use.
+// Saved runs keep Blizzard's names above, so nothing in the database changes.
+const RULESET_LABELS: Record<string, string> = { Normal: 'PvE', PvP: 'PvP', Roleplay: 'RP-PvE', 'Roleplay PvP': 'RP-PvP', Hardcore: 'Hardcore' };
+export const rulesetLabel = (ruleset: string | null | undefined) => (ruleset ? (Object.hasOwn(RULESET_LABELS, ruleset) ? RULESET_LABELS[ruleset] : ruleset) : null);
 
 // Each faction's crest, shown on the run's picture so the faction stands out at a glance.
 // Linked from Blizzard's own icon host, like the activity pictures below.
