@@ -21,3 +21,7 @@ data-wow
 session-secret
 sessions.db
 sessions.db-journal
+
+# Impeccable design hook: per-developer consent and cache
+.impeccable/config.local.json
+.impeccable/hook.cache.json

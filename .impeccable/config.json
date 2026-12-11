@@ -1,0 +1,30 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "extensions": [
+      {
+        "ext": ".ejs",
+        "engine": "html"
+      }
+    ],
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/views/new-run.ejs"
+        ],
+        "createdAt": "2026-12-09T06:23:10.074Z",
+        "reason": "Agent: #preview-image starts hidden with no src; public/app.js sets src and unhides it when an activity is picked"
+      }
+    ]
+  }
+}
