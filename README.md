@@ -259,6 +259,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 
 | Version | Highlights |
 |---------|------------|
+| **1.10.3** | Security update: `ws` 8.23.1 |
 | **1.10.2** | WoW edition: the ruleset beside the crest, with short names (PvE, PvP, RP-PvE, RP-PvP) |
 | **1.10.1** | WoW edition: a Horde or Alliance crest on each run's picture |
 | **1.10.0** | WoW edition as a run calendar any Discord community can host |

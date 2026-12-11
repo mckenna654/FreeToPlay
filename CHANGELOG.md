@@ -5,6 +5,14 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.10.3] — 2026-12-11
+
+### Security
+- **`ws` 8.21.1 → 8.23.1.** Closes GitHub's high-severity alert for `ws`, the WebSocket package the Discord bot's library (`discord.js`) uses to talk to Discord. Older versions could be made to use up memory by a flood of "ping" messages. FreeToPlay only connects out to Discord's own servers, so the risk was low, but the update removes it.
+- No app code, settings or database changed. Both editions behave exactly as in 1.10.2.
+
+---
+
 ## [1.10.2] — 2026-12-09
 
 ### Added
