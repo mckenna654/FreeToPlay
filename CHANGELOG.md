@@ -5,6 +5,17 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.10.2] — 2026-12-09
+
+### Added
+- **The ruleset on each WoW run's picture.** The badge in the top-left corner now shows the ruleset beside the faction, for example "Horde | RP-PvP". It appears on the lobby tickets, the event page and the preview beside the form.
+
+### Changed
+- **Rulesets use the short names players use.** Normal reads as **PvE**, Roleplay as **RP-PvE** and Roleplay PvP as **RP-PvP**. PvP and Hardcore are unchanged. This covers the form, the badge, the tags under each card, the month calendar and Discord posts. Searching the lobby works with either name.
+- Saved runs keep Blizzard's ruleset names in the database, so nothing is migrated and older runs show the new names straight away.
+
+---
+
 ## [1.10.1] — 2026-12-09
 
 ### Added

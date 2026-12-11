@@ -725,6 +725,15 @@ main {
   border-radius: 50%;
   object-fit: cover;
 }
+.faction-badge .badge-ruleset {
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, .28);
+  color: rgba(245, 245, 245, .8);
+  font-weight: 500;
+}
+.faction-badge .badge-ruleset[hidden] {
+  display: none;
+}
 .faction-badge.is-horde {
   --faction-edge: #c8312a;
 }

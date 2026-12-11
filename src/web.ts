@@ -10,7 +10,7 @@ import { notifyNewSession, notifySessionCancelled, updateSessionDiscordMessage }
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth, isToday, addDays, addMonths, subDays, subMonths } from 'date-fns';
 import dns from 'dns';
 import { saveRsvp } from './rsvp';
-import { ACTIVITY_TYPES, activities, factionCrest, FACTIONS, levelLabel, RULESETS } from './activities';
+import { ACTIVITY_TYPES, activities, factionCrest, FACTIONS, levelLabel, RULESETS, rulesetLabel } from './activities';
 import { communityName, communityServer, editionName, isWowEdition, siteName } from './edition';
 import { checkMembership, membersOnly } from './membership';
 import { activityDetails, isRole, ROLE_LABELS, roleLimits, roleRoster } from './roster';
@@ -124,6 +124,7 @@ app.use((req, res, next) => {
     res.locals.factions = FACTIONS;
     res.locals.factionCrest = factionCrest;
     res.locals.rulesets = RULESETS;
+    res.locals.rulesetLabel = rulesetLabel;
     res.locals.levelLabel = levelLabel;
     res.locals.roleRoster = roleRoster;
     res.locals.roleLabels = ROLE_LABELS;
@@ -290,7 +291,7 @@ app.get('/', async (req, res) => {
     const filter = req.query.filter === 'open' ? 'open' : req.query.filter === 'mine' && req.user ? 'mine' : 'all';
     const view = req.query.view === 'agenda' ? 'agenda' : req.query.view === 'calendar' ? 'calendar' : 'auto';
     const filteredSessions = sessions.filter(s => {
-        const matchesSearch = `${s.title} ${s.gameTitle} ${s.creator.username} ${s.faction ?? ''} ${s.ruleset ?? ''}`.toLowerCase().includes(query.toLowerCase());
+        const matchesSearch = `${s.title} ${s.gameTitle} ${s.creator.username} ${s.faction ?? ''} ${s.ruleset ?? ''} ${rulesetLabel(s.ruleset) ?? ''}`.toLowerCase().includes(query.toLowerCase());
         const matchesFilter = filter === 'open' ? s.startTime > today && s.rsvps.filter(r => r.status === 'CONFIRMED').length < s.maxPlayers
             : filter === 'mine' ? s.creatorId === (req.user as any).id || s.rsvps.some(r => r.userId === (req.user as any).id && r.status !== 'DECLINED') : true;
         return matchesSearch && matchesFilter;
