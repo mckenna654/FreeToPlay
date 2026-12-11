@@ -259,6 +259,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full **1.x** release history.
 
 | Version | Highlights |
 |---------|------------|
+| **1.10.4** | Package updates (`discord.js` 14.28.1, `better-sqlite3` 13.2.0, Tailwind 4.3.5) |
 | **1.10.3** | Security update: `ws` 8.23.1 |
 | **1.10.2** | WoW edition: the ruleset beside the crest, with short names (PvE, PvP, RP-PvE, RP-PvP) |
 | **1.10.1** | WoW edition: a Horde or Alliance crest on each run's picture |

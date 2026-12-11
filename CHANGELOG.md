@@ -5,6 +5,14 @@ The project follows [Semantic Versioning](https://semver.org/) on a **1.x** line
 
 ---
 
+## [1.10.4] — 2026-12-11
+
+### Changed
+- **Package updates.** `discord.js` 14.28.1, `better-sqlite3` 13.2.0, `dotenv` 18.0.10, and for building the stylesheet `tailwindcss` and `@tailwindcss/cli` 4.3.5, `autoprefixer` 10.7.1, `postcss` 8.5.34 and `@types/node` 26.6.12. These are the updates Dependabot grouped in its pull request, redone on the current code so this week's security fixes stay in place.
+- No app code, settings or database changed. The rebuilt stylesheet differs only in Tailwind's own formatting.
+
+---
+
 ## [1.10.3] — 2026-12-11
 
 ### Security

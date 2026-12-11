@@ -1,5 +1,26 @@
 # Handoff
 
+## 2026-12-11: Package updates (v1.10.4)
+
+Jake asked to merge and build everything. The only open PR left was Dependabot's grouped update (#21, from 30 November). Its lock file predated v1.10.1–1.10.3, so it was redone on current `main` rather than merged.
+
+**Changed**
+- With `npx npm@11.21.3` (the Docker build's npm): `better-sqlite3` ^13.2.0, `discord.js` ^14.28.1, `dotenv` ^18.0.10, dev `@tailwindcss/cli` ^4.3.5, `@types/node` ^26.6.12, `autoprefixer` ^10.7.1, `postcss` ^8.5.34, and `npm update tailwindcss` (4.3.5 under the existing ^4.3.3 range). PR 21 closed as superseded.
+- `public/styles.css` rebuilt by Tailwind 4.3.5: only the version comment, `var(--x, )` spacing and one `@supports` condition changed.
+- Bumped to 1.10.4 with CHANGELOG, `docs/releases/v1.10.4.md` and README.
+
+**Checked (Node 24.13 on the Mac)**
+- Lock file keeps `ws` 8.23.1, `effect` 3.22.5, `cross-spawn` 7.1.2 and all 12 `@emnapi` entries.
+- Fresh `npx npm@11.21.3 ci`, then `npm test` 60 of 60.
+- Headless Chrome with fixture data at 1440 and 390: lobby, event page and form preview unchanged, no sideways scrolling.
+- npm 11.21 skips install scripts unless approved (esbuild, fsevents, prisma were listed); tests still pass, and earlier Docker builds used the same npm.
+
+**Not checked**
+- The bot on Jake's live container with `discord.js` 14.28.1.
+
+**Next step**
+Jake pulls `:latest` (v1.10.4) and checks a Discord sign-up post still works.
+
 ## 2026-12-11: Security update for ws (v1.10.3)
 
 Jake asked to fix Dependabot alert 38 (high): `ws` before 8.23.0 can be made to exhaust memory with unbounded automatic pong replies. `ws` comes in through `discord.js` → `@discordjs/ws`, whose range allows the fix.
