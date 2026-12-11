@@ -1,5 +1,23 @@
 # Handoff
 
+## 2026-12-11: Security update for ws (v1.10.3)
+
+Jake asked to fix Dependabot alert 38 (high): `ws` before 8.23.0 can be made to exhaust memory with unbounded automatic pong replies. `ws` comes in through `discord.js` → `@discordjs/ws`, whose range allows the fix.
+
+**Changed**
+- `package-lock.json`: only the `ws` entry (8.21.1 → 8.23.1: version, resolved, integrity) and the two version lines. Taken from Dependabot's PR 28, applied as a diff so its stale 1.10.0 version lines did not come along. PR 28 is superseded.
+- Bumped to 1.10.3 with CHANGELOG, `docs/releases/v1.10.3.md` and the README version table. No app code changed.
+- Also merged on 2026-12-11: PR 31 (v1.10.2, ruleset badge) and PR 30 (Impeccable hook config). Both image builds passed and published `:latest` and `:v1.10.2`.
+
+**Checked (Node 24.13 on the Mac)**
+- `npx npm@11.21.3 ci` (the Docker build's npm) accepts the lock file; `npm ls ws` shows 8.23.1 with no invalid entries; `npm test` 60 of 60.
+
+**Not checked**
+- The bot on Jake's live container after the update.
+
+**Next step**
+Merge, let the build publish `:v1.10.3`, and Jake pulls `:latest`. Then confirm alert 38 shows as fixed.
+
 ## 2026-12-09: The ruleset on WoW run pictures (v1.10.2)
 
 After the crests went out, Jake asked for the ruleset on the badge too, named PvP, PvE, RP-PvP and RP-PvE.
